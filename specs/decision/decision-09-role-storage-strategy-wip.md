@@ -1,6 +1,47 @@
-# Decision 09 - Role 저장 전략(작성중)
+# Decision 09 - Role 저장 전략
 
-> **Role 저장 전략: users.role 단일 컬럼(MVP 고정)**
+> **Role 저장 전략: users.role 단일 컬럼 + 앱 Enum 고정(MVP)**
 > 
 
-### users 테이블에 role 컬럼 추가 → String or Enum으로 USER / ADMIN 추가
+### Context
+
+- Auth 구현 단계에서는 signup / login / refresh / logout 흐름과 함께 권한 경계(`/api/admin/**`)를 실제로 동작시켜야 한다.
+- 이를 위해 사용자 권한(Role)을 어디에, 어떤 방식으로 저장할지 결정이 필요하다.
+- 초기에는 별도 Role 테이블 또는 `user_roeles` 매핑 테이블 구조도 검토할 수 있었다.
+
+---
+
+### Considertations
+
+- **MVP 범위 적합성**
+    - 현재 슬라이스에서 필요한 권한 구분은 사실상 `USER`와 `ADMIN` 두 가지다.
+    - 이 단계에서 별도 Role 테이블이나 N:M 매핑 구조를 도입하면, 실제 요구 범위에 비해 설계와 구현 복잡도가 과해진다.
+- **인증/인가 흐름의 단순성**
+    - 로그인 및 refresh 시점마다 AccessToken에 권한 정보를 안정적으로 담아야 한다.
+    - `users` 테이블에 role이 직접 있으면,
+    - 사용자 조회 → 권한 확인 → 토큰 claim 반영 흐름이 단순하고 명확해진다.
+- **운영 및 로컬 검증 편의성**
+    - 관리자 권한 테스트를 위해 로컬에서 특정 사용자를 `ADMIN`으로 승격해야 하는 경우가 있다.
+    - 단일 컬럼 구조는 SQL 1회로 상태를 바꿔 검증하기 쉬워 운영/테스트 비용이 나ㅐㅈ다.
+- **확장성 한계는 존재**
+    - 향후 다중 역할, 세분화된 권한(Permission), 역할별 정책 매핑이 필요해지면 별도 Role/Permission 모델이 더 적합할 수 있다.
+    - 하지만 현재 MVP 범위에서는 아직 그 수준의 확장 요구가 없다.
+
+---
+
+### Decision
+
+- MVP에서는 `users.role` 단일 컬럼 방식을 사용한다.
+- DB에는 `role VARCHAR(20) NOT NULL DEFAULT 'USER'` 형태로 문자열 저장을 적용한다.
+- 애플리케이션에서는 `UserRole { USER, ADMIN }` enum으로만 허용 값을 제한한다.
+- Signup으로 생성되는 신규 사용자의 role은 항상 `USER`로 저장한다.
+- Role은 내부 권한 판정용으로 사용하며, 기본 사용자 응답 DTO에 굳이 노출하지 않는다.
+
+---
+
+### Outcome
+
+- 현재 범위에서 필요한 권한 저장 방식이 가장 단순한 형태로 고정된다.
+- 회원가입, 로그인, 토큰 재발급, 관리자 API 접근 제어가 같은 기준(`users.role`)으로 일관되게 동작한다.
+- 로컬/테스트 환경에서 관리자 권한 검증이 간단해진다.
+- 향후 권한 체계가 복잡해질 경우, 별도 Role/Permission 구조 확장에 대한 검토가 필요하다.
