@@ -21,6 +21,7 @@ public enum FileOwnerType       { NOTICE, INQUIRY, REVIEW }
 public enum ExtSource           { GOOGLE_BOOKS, NAVER_BOOKS }
 
 // code-only enum (DB X)
+public enum UserRole            { USER, ADMIN }
 public enum AdminAction         { CREATE, UPDATE, DELETE, APPROVE }
 ```
 
