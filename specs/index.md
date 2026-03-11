@@ -116,20 +116,6 @@
 
 ---
 
-## Decision Log Index
-
-- `specs/decision/decision-01-no-id-lookup.md`
-- `specs/decision/decision-02-separate-user-social.md`
-- `specs/decision/decision-03-inventory-ledger.md`
-- `specs/decision/decision-04-order-item-price-snapshot.md`
-- `specs/decision/decision-05-status-code-strategy.md`
-- `specs/decision/decision-06-no-order-delete.md`
-- `specs/decision/decision-07-api-spec-as-functional-spec.md`
-- `specs/decision/decision-08-osiv-off-optimization.md`
-- `specs/decision/decision-09-role-storage-strategy-wip.md`
-
----
-
 ## File Inventory
 
 ### contract
@@ -160,7 +146,7 @@
 ### specs/tech
 - `specs/tech/tech-stack.md`
 
-### specs/decision
+### specs/decision (Decision Log)
 - `specs/decision/decision-01-no-id-lookup.md`
 - `specs/decision/decision-02-separate-user-social.md`
 - `specs/decision/decision-03-inventory-ledger.md`
