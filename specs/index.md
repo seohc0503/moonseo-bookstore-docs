@@ -170,6 +170,7 @@
 - `specs/decision/decision-07-api-spec-as-functional-spec.md`
 - `specs/decision/decision-08-osiv-off-optimization.md`
 - `specs/decision/decision-09-role-storage-strategy-wip.md`
+- `specs/decision/decision-10-email-verification-delivery-separation.md`
 
 ### specs/subdocs
 - `specs/subdocs/edge-cases-failure-scenarios.md`
