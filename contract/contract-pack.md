@@ -132,7 +132,8 @@
 
 37. 공통 에러 응답: {code, message, details} (details 비는 케이스 금지).
 38. 주요 코드: AUTH_REQUIRED, FORBIDDEN, VALIDATION_ERROR, NOT_FOUND, CONFLICT, STATE_INVALID, PAYMENT_ERROR, IDEMPOTENCY_CONFLICT.
-39. 불가능 케이스는 Service에서 명시 검증 후 409:
+39. 에러 메시지는 기존에 정의되어 있는 에러 메시지들과 최대한 결을 맞춰 일관성 있게 설정.
+40. 불가능 케이스는 Service에서 명시 검증 후 409:
 
     * payment SUCCESS인데 order PLACED 유지
     * refund COMPLETED인데 payment READY/FAILED
@@ -143,7 +144,7 @@
 
 ## Webhook / SoT(확정 기준, 고정)
 
-40. 진실(SoT)은 DB의 Payment.status.
+41. 진실(SoT)은 DB의 Payment.status.
 
     * approve/webhook 중 먼저 도착한 이벤트가 SUCCESS를 만들 수 있음.
     * 이후 이벤트는 transaction_id 멱등키로 “상태 재갱신/중복 반영” 금지.
@@ -151,14 +152,14 @@
 
 ## Lombok Style Policy
 
-41. Lombok 사용 OK(기본값=ON). DTO/응답모델/단순 VO는 Lombok으로 보일러플레이트 최소화.
-42. getter는 JavaBeans 규칙(getXxx) 형태 선호.
-43. record 사용이 권장되는 상황에는 record 활용.
-44. 생성자는 가능하면 @RequiredArgsConstructor / @NoArgsConstructor / @AllArgsConstructor로 처리(예외/특수 케이스만 수동).
-45. Entity는 @Setter 남용 금지(세터는 정말 필요한 곳에만 제한적으로).
+42. Lombok 사용 OK(기본값=ON). DTO/응답모델/단순 VO는 Lombok으로 보일러플레이트 최소화.
+43. getter는 JavaBeans 규칙(getXxx) 형태 선호.
+44. record 사용이 권장되는 상황에는 record 활용.
+45. 생성자는 가능하면 @RequiredArgsConstructor / @NoArgsConstructor / @AllArgsConstructor로 처리(예외/특수 케이스만 수동).
+46. Entity는 @Setter 남용 금지(세터는 정말 필요한 곳에만 제한적으로).
 
 ## Test Code Policy
 
-46. Test 코드 작성: BDD 스타일 메서드명(should_기대결과_When_조건) + @DisplayName("상세 설명") + (Given-When-Then)구성
+47. Test 코드 작성: BDD 스타일 메서드명(should_기대결과_When_조건) + @DisplayName("상세 설명") + (Given-When-Then)구성
 
 ======================================================================
