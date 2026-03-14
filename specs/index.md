@@ -80,13 +80,6 @@
   → `specs/design/logical-schema-spec.md`
 - 물리 ERD (PDF)
   → `specs/design/physical-erd-mysql.pdf`
-- Flyway 문서  
-  → `specs/design/V1__init.sql.md`  
-  → `specs/design/V2__seed_lookups.sql.md`  
-  → `specs/design/V3__seed_demo_data.sql.md`  
-  → `specs/design/V4__extra_indexes.sql.md`
-- DDL 사전 검증  
-  → `specs/verification/ddl-pre-validation-report-v1-v2.md`
 
 ### API / DTO / Enum
 - 상태 코드 표  
@@ -129,10 +122,6 @@
 - `specs/design/status-code-spec.md`
 - `specs/design/logical-schema-spec.md`
 - `specs/design/physical-erd-mysql.pdf`
-- `specs/design/V1__init.sql.md`
-- `specs/design/V2__seed_lookups.sql.md`
-- `specs/design/V3__seed_demo_data.sql.md`
-- `specs/design/V4__extra_indexes.sql.md`
 - `specs/design/package-structure.md`
 - `specs/design/dto-enum.md`
 - `specs/design/api-spec-draft.md`
@@ -141,7 +130,6 @@
 - `specs/verification/domain-policy-state-rules.md`
 - `specs/verification/design-consistency-verification.md`
 - `specs/verification/api-authorization-error-policy.md`
-- `specs/verification/ddl-pre-validation-report-v1-v2.md`
 
 ### specs/tech
 - `specs/tech/tech-stack.md`
@@ -178,11 +166,3 @@
 - slice id: `S05`, `S16`, `S30` 등
 
 ---
-
-## Maintenance Rules
-
-- 새 정책이 Contract Pack에 반영되면, 관련 `decision/*` 또는 `specs/*`도 같이 갱신한다.
-- 더 이상 믿으면 안 되는 문서는:
-  - 삭제하지 못하면 제목 맨 위에 `[DEPRECATED]` 표시
-  - 또는 별도 `_archive/` / `_deprecated/`로 이동
-- 새 파일 추가 시 이 인덱스에도 경로를 즉시 반영한다.
