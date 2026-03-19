@@ -7,10 +7,11 @@ User [users]
 ├─ status_id → user_status.id (FK)    -- 상태
 ├─ password_hash              -- 일반 가입자만 사용(소셜 은 NULL)
 ├─ name                       -- 이름
-├─ phone                      -- 연락처
+├─ phone                      -- 프로필 연락처 (NULL 허용, 가입 필수 아님)
 ├─ last_login_at              -- 마지막 로그인시각
 ├─ created_at                 -- 생성시각
 └─ updated_at                 -- 수정시각
+* users.phone은 프로필 연락처이며, 실제 배송 연락처는 user_address.phone에서 입력·검증되고, orders.receiver_phone에는 주문 시점 스냅샷으로 저장된다.
 
 UserStatus (lookup) [user_status]
 ├─ id (PK)
