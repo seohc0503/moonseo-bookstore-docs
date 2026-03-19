@@ -147,6 +147,7 @@
 - `specs/decision/decision-09-role-storage-strategy-wip.md`
 - `specs/decision/decision-10-email-verification-delivery-separation.md`
 - `specs/decision/decision-11-login-failure-concealment.md`
+- `specs/decision/decision-12-user-phone-optional-immediate-signup.md`
 
 ### specs/subdocs
 - `specs/subdocs/edge-cases-failure-scenarios.md`
