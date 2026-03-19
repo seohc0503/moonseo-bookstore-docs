@@ -1,8 +1,7 @@
 ﻿구분,기능군,기능,입력 요소 / 실행 조건,설명/비고
 공통,회원가입,일반 회원가입,"이메일, 비밀번호, 이름[, 연락처(선택)]","먼저 이메일 인증을 하고 성공하면 회원가입 가능 상태가 된다. 가입 시 즉시 사용자 생성. 연락처/주소는 가입 후 별도 관리."
 공통,회원가입,"소셜 회원가입
-(Google OAuth2)",,"최초 로그인 시 계정(user_social) 생성. 이후 로그인은 Google 전용.
-필수 : 이메일(연락용), 이름, 연락처 "
+(Google OAuth2)",OAuth2 Callback,"최초 로그인 시 user + user_social 즉시 생성. 이후 로그인은 Google 전용. 필수: provider_user_id(sub), 이메일(연락용), 이름. 연락처는 선택/사후 입력."
 공통,로그인,일반 로그인,"이메일, 비밀번호",JWT 발급(Access+Refresh). RefreshToken 저장 / 로테이션 / 폐기 지원.
 공통,로그인,소셜 로그인(Google),OAuth2 Callback,최초 로그인 시 user_social 생성. 토큰 발급 플로우 동일.
 공통,로그아웃,로그아웃,,RefreshToken 폐기(revoked_at).
