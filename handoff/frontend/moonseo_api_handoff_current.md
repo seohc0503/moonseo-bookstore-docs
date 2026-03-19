@@ -135,10 +135,11 @@
 {
   "email": "user@test.com",
   "password": "Password123!",
-  "name": "홍길동",
-  "phone": "010-1234-5678"
+  "name": "홍길동"
 }
 ```
+- `phone`은 선택값이다. 보내지 않아도 signup 가능하다.
+- 배송 연락처는 주소 생성/주문 시점에 별도로 입력한다.
 
 ### Success Response
 - HTTP 201
