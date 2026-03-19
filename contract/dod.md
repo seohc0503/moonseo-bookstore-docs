@@ -139,6 +139,7 @@ Verify
 - 재로그인: 소셜 매핑으로 user 찾고 JWT 재발급(중복 생성 금지)
 - 이메일 충돌 정책(MVP, 고정):
     - 동일 email의 일반 가입 계정이 이미 있으면 소셜 로그인은 409(STATE_INVALID)로 차단(계정 연결/링킹은 Out of Scope)
+- 추가 profile completion 단계 없이 callback 성공 시 즉시 user 생성 + 소셜 매핑 row 생성 + JWT 발급
 
 **Verify**
 
@@ -150,12 +151,13 @@ Verify
 
 - 내 정보 조회(본인만) 200 OK
 - 내 정보 수정 200 OK(업데이트 가능한 필드만)
-- profile_completed 갱신 규칙이 적용됨(문서 정책에 맞게)
+- users.phone은 선택값(optional)으로 조회/수정 가능
 - 타인 id로 수정 시도 시 403으로 차단(고정)
 
 **Verify**
 
 - 본인 조회/수정 각 1회 성공
+- phone=null 상태 조회 1회 성공
 - 타인 리소스 시도 1회 403
 
 ### S08 / Day 35 — Address(기본배송지 1개 + 스냅샷 원칙)
@@ -164,11 +166,13 @@ Verify
 - 기본배송지 토글 시 **항상 1개만 기본** 유지(0개/2개 안됨)
 - 주문에서 주소 스냅샷은 “서버가 addressId로 채운다” 원칙 유지(클라 스냅샷 무시)
 - 대표 케이스 2개 검증: 기본배송지 변경, 주소 삭제 시 기본배송지 유지
+- 주소 생성/수정 시 recipient / phone / zip / addr1 는 필수
 
 **Verify**
 
 - 기본배송지 2개 시도 시 제약/서비스 정책으로 1개만 유지
 - 주문 생성 시 receiver/addr 스냅샷이 서버 채움으로 들어감
+- phone 누락 주소 생성 실패 1회
 
 ### S09 / Day 36 — Catalog(list / detail + paging / sort)
 
