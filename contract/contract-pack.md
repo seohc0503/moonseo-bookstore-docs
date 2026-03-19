@@ -22,6 +22,13 @@
 10. Spring Security 사용.
 11. JWT Access/Refresh + Refresh Token Rotation(RTR) + logout 시 revoke.
 12. 일반 로그인: 이메일/비밀번호. 소셜 로그인: Google OAuth2(소셜 전용 로그인).
+    * 일반 가입 최소 요건은 email/password/name 이다. users.phone은 가입 필수값이 아니다.
+    * Google OAuth2 소셜 가입 최소 요건은 provider/provider_user_id/email/name 이다.
+    * 소셜 최초 로그인은 추가 profile completion 단계 없이 callback 성공 시 즉시 회원 생성 + user_social 매핑 생성 + JWT 발급으로 완료한다.
+    * users.phone은 프로필 연락처로만 사용하며 NULL 허용이다.
+    * users.phone은 프로필 연락처로만 사용한다.
+    * 실제 배송 필수 연락처는 배송지의 user_address.phone에서 입력·검증하고, 주문 시점에는 그 값을 orders.receiver_phone으로 스냅샷 저장한다.
+    * profile_completed 같은 persisted flag는 사용하지 않는다. 프로필/주문 준비 상태는 실제 필드와 요청 검증으로 판단한다.
 13. `/api/admin/**`는 ADMIN만 접근.
 14. 401(AUTH_REQUIRED) vs 403(FORBIDDEN) 분리.
 
