@@ -138,7 +138,7 @@ Verify
 - 최초 소셜 로그인: user 생성 + 소셜 매핑 row 생성 + JWT 발급
 - 재로그인: 소셜 매핑으로 user 찾고 JWT 재발급(중복 생성 금지)
 - 이메일 충돌 정책(MVP, 고정):
-    - 동일 email의 일반 가입 계정이 이미 있으면 소셜 로그인은 409(STATE_INVALID)로 차단(계정 연결/링킹은 Out of Scope)
+    - 동일 email의 일반 가입 계정이 이미 있으면 소셜 로그인은 409(CONFLICT)로 차단(계정 연결/링킹은 Out of Scope)
 - 추가 profile completion 단계 없이 callback 성공 시 즉시 user 생성 + 소셜 매핑 row 생성 + JWT 발급
 
 **Verify**
