@@ -30,7 +30,7 @@ public enum AdminAction         { CREATE, UPDATE, DELETE, APPROVE }
 ```java
 package com.moonseo.dto.user;
 
-/* 사용자 1명의 현재 상태를 표현하는 기본 사용자 응답 DTO */
+/* 사용자 기본 응답 DTO (phone은 null 가능) */
 public record UserDTO(
         Long id,
         String email,
@@ -45,7 +45,7 @@ public record UserDTO(
 ```java
 package com.moonseo.dto.user;
 
-/* 일반 회원가입 시 클라이언트가 보내는 입력 DTO */
+/* 일반 회원가입 입력 DTO (phone은 선택값) */
 public record UserCreateDTO(
         String email,
         String password,
@@ -57,20 +57,19 @@ public record UserCreateDTO(
 ```java
 package com.moonseo.dto.user;
 
-/* 소셜 로그인 최초 진입 시, 소셜 계정 정보를 바탕으로 회원을 생성하기 위한 입력 DTO */
+/* 소셜 로그인 최초 진입 시, provider/providerUserId/email/name으로 즉시 회원을 생성하기 위한 입력 DTO */
 public record UserSocialCreateDTO(
         String email,
         String provider,
         String providerUserId,
-        String name,
-        String phone
+        String name
 ) {}
 ```
 
 ```java
 package com.moonseo.dto.user;
 
-/* 로그인 한 사용자가 자신의 프로필 정보를 부분 수정할 때 사용하는 입력 DTO */
+/* 로그인 사용자가 자신의 프로필 정보를 부분 수정할 때 사용하는 입력 DTO (phone은 선택값) */
 public record UserUpdateDTO(
     String name,
     String phone
