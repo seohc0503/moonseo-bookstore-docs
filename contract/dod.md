@@ -1,8 +1,8 @@
-# DoD (Definition of Done) v2
+# DoD v3
 
-## 🔸 Phase 3 — DoD (Day 28 ~ 54)
+## 🔸 Phase 3
 
-### S01 / Day 28 — Project Init
+### S01 — Project Init
 
 - 로컬에서 앱 기동 성공(에러 없이) + 간단 health/ping 1개 200 OK
 - **루트 패키지 `com.moonseo` 아래 패키지 폴더만 최소 생성 완료**
@@ -22,7 +22,7 @@ Verify
 - `flyway_schema_history`에 V1~V4 존재 + 중복 없음
 - `./gradlew clean build` 1회 성공
 
-### S02 / Day 29 — 공통 규약(에러 / 예외)
+### S02 — 공통 규약(에러 / 예외)
 
 - `ErrorCode`(enum) + `GlobalExceptionHandler` 적용
 - 공통 응답 포맷 `{ code, message, details }` 확정
@@ -38,7 +38,7 @@ Verify
 - 400/404/409 각각 1회 재현 + 응답 스키마 동일
 - details 비는 케이스 0
 
-### S03 / Day 30 — Security 골격(JWT + 권한 경계)
+### S03 — Security 골격(JWT + 권한 경계)
 
 - JWT 인증 필터/Provider(혹은 동등 구현) 동작 확인
 - 인증 필요 엔드포인트에서 토큰 없으면 401, 권한 부족이면 403 분리 확인
@@ -52,7 +52,7 @@ Verify
 - USER 토큰 → `/api/admin/**` 403
 - ADMIN 토큰(로컬 준비) → `/api/admin/**` 200
 
-### S04 / Day 31 — 이메일 인증(send / confirm) + 가입 선행
+### S04 — 이메일 인증(send / confirm) + 가입 선행
 
 - DB: Flyway V5로 `email_verifications` 추가(V5__email_verifications.sql)
 - `/auth/email-verifications/send`, `/auth/email-verifications/confirm` 동작
@@ -63,12 +63,12 @@ Verify
 
 Verify
 
-- send 1회 → confirm 성공 1회 → 재confirm 성공 1회(used,  idempotent)
+- send 1회 → confirm 성공 1회 → 재confirm 성공 1회(used, idempotent)
 - 만료 토큰(또는 잘못된 코드) 실패 1회
 
 ---
 
-### S05 / Day 32 — Auth(RTR + revoke 포함) + Role 저장(MVP)
+### S05 — Auth(RTR + revoke 포함) + Role 저장(MVP)
 
 - signup/login/refresh/logout 흐름이 **시나리오로 완주**
 - Refresh Token Rotation 동작: refresh 2번 재사용 시 **두 번째는 실패**
@@ -127,7 +127,7 @@ Verify
 
 ---
 
-### S06 / Day 33 — Google OAuth2 Login (소셜 전용 로그인, MVP)
+### S06 — Google OAuth2 Login (소셜 전용 로그인, MVP)
 
 - 구글 로그인 성공 → 우리 서비스 JWT(Access/Refresh) 발급까지 완주
 - 소셜 전용 로그인 고정: 소셜 가입 계정은 email/password 로그인 불가(명확히 실패)
@@ -147,7 +147,7 @@ Verify
 - 재로그인 1회 성공(중복 생성 없음)
 - 일반계정 email 충돌 케이스 1회 409 실패
 
-### S07 / Day 34 — User/Profile
+### S07 — User/Profile
 
 - 내 정보 조회(본인만) 200 OK
 - 내 정보 수정 200 OK(업데이트 가능한 필드만)
@@ -160,7 +160,7 @@ Verify
 - phone=null 상태 조회 1회 성공
 - 타인 리소스 시도 1회 403
 
-### S08 / Day 35 — Address(기본배송지 1개 + 스냅샷 원칙)
+### S08 — Address(기본배송지 1개 + 스냅샷 원칙)
 
 - 주소 CRUD(최소 create/list/delete 또는 create/list/update)
 - 기본배송지 토글 시 **항상 1개만 기본** 유지(0개/2개 안됨)
@@ -174,7 +174,7 @@ Verify
 - 주문 생성 시 receiver/addr 스냅샷이 서버 채움으로 들어감
 - phone 누락 주소 생성 실패 1회
 
-### S09 / Day 36 — Catalog(list / detail + paging / sort)
+### S09 — Catalog(list / detail + paging / sort)
 
 - Book 리스트 API: 페이징 파라미터 적용(페이지/사이즈) + 응답 구조 정상
 - Book 상세 API: 존재/미존재(404) 정상
@@ -186,7 +186,7 @@ Verify
 - list 200 + paging 동작 1회
 - detail 200/404 각 1회
 
-### S10 / Day 37 — Google Books Import (MVP)
+### S10 — Google Books Import (MVP)
 
 - Google Books API 연동(실제 호출)로 import 1개 구현(ADMIN 전용)
 - import API 입력은 1개로 고정(택1)
@@ -203,7 +203,7 @@ Verify
 - 동일 식별자 재import 1회 → 중복 정책대로 동작 확인
 - USER 토큰으로 import 호출 1회 → 403 실패
 
-### S11 / Day 38 — Search 최소(키워드+카테고리)
+### S11 — Search 최소(키워드+카테고리)
 
 - 검색 API 1개 동작(키워드 or 카테고리 조건)
 - 조건 2개 조합 시도 시 동작(키워드+카테고리)
@@ -214,7 +214,7 @@ Verify
 
 - 조건 1개/2개 조합 각각 결과 변화 확인
 
-### S12 / Day 39 — Cart(+price_snapshot)
+### S12 — Cart(+price_snapshot)
 
 - cart add/update/delete 동작
 - 동일 book add 시 “새 행 생성”이 아니라 정책대로 처리(수량 증가 등)
@@ -226,7 +226,7 @@ Verify
 - 동일 book 2회 add → 수량 정책대로 변화
 - price_snapshot 조회로 확인
 
-### S13 / Day 40 — Order 생성(PLACED) + 스냅샷
+### S13 — Order 생성(PLACED) + 스냅샷
 
 - 주문 생성 API 201/200 OK(PLACED)
 - OrderItem에 **title/unit_price/subtotal 등 스냅샷 저장**
@@ -242,7 +242,7 @@ Verify
 - `orders.pay_amount` 생성 컬럼 결과가 기대값(=items_amount+shipping_fee-discount_amount)
 - `order_items` snapshot 필드가 books 변경과 무관하게 고정됨
 
-### S14 / Day 41 — 재고 차감 모듈(ledger ORDER) + 음수 방지
+### S14 — 재고 차감 모듈(ledger ORDER) + 음수 방지
 
 - “결제 SUCCESS 처리 트랜잭션”에서 호출될 재고 차감 로직 구현
     - InventoryLedger(ORDER, -qty) 기록
@@ -255,7 +255,7 @@ Verify
 - 재고 부족 케이스 1회 실패(409) + ledger 변화 없음
 - 성공 케이스 1회 + ledger ORDER 기록 확인
 
-### S15 / Day 42 — KakaoPay ready
+### S15 — KakaoPay ready
 
 - ready 요청 성공(외부 통신 OK)
 - ready 응답(redirect url, tid 등) 저장 + Payment row 생성
@@ -267,7 +267,7 @@ Verify
 - `payments.transaction_id`(tid) 저장 확인
 - 실패 시 PAYMENT_ERROR 응답 확인 1회
 
-### S16 / Day 43 — KakaoPay approve + PAID 전이(재고 결속 포함)
+### S16 — KakaoPay approve + PAID 전이(재고 결속 포함)
 
 - approve 성공 시 payments.status SUCCESS / paid_at 저장
 - 주문 상태 PLACED → PAID 전이(문서 기준)
@@ -283,7 +283,7 @@ Verify
 - approve 성공 1회 후: Payment SUCCESS + Order PAID + ledger ORDER가 모두 존재
 - approve 중복 1회 호출 시 데이터 불변
 
-### S17 / Day 44 — Webhook 수신(raw_payload + 기본 검증)
+### S17 — Webhook 수신(raw_payload + 기본 검증)
 
 - 웹훅 엔드포인트 수신 200 OK(기본 ack)
 - raw_payload(JSON)가 DB에 저장됨(추적 목적)
@@ -297,7 +297,7 @@ Verify
 - webhook 1회 수신 → raw_payload 저장 확인
 - txid 중복 수신 시 멱등 동작 확인
 
-### S18 / Day 45 — 멱등성 고정(transaction_id UNIQUE 등)
+### S18 — 멱등성 고정(transaction_id UNIQUE 등)
 
 - 동일 transaction_id로 approve/webhook가 2번 와도 결과가 변하지 않음
 - 충돌 시 IDEMPOTENCY_CONFLICT(또는 CONFLICT)로 일관 응답
@@ -309,7 +309,7 @@ Verify
 
 - 동일 txid 2회 요청: 상태/금액/ledger 불변 확인
 
-### S19 / Day 46 — Mid 통합 점검(회귀)
+### S19 — Mid 통합 점검(회귀)
 
 - “가입→로그인→카트→주문→ready→approve→웹훅” 시나리오 1개 완주
 - 실패 시나리오 1개 완주(재고부족/결제실패/중복approve 중 택1)
@@ -320,7 +320,7 @@ Verify
 
 - 성공 1 / 실패 1 시나리오가 “다음날에도” 동일하게 재현됨
 
-### S20 / Day 47 — S3 업로드 1개 + files 저장
+### S20 — S3 업로드 1개 + files 저장
 
 - S3 버킷 생성 + 업로드 권한(IAM) 최소권한 구성
 - 업로드 API 1개로 실제 S3에 객체 생성 확인
@@ -333,7 +333,7 @@ Verify
 - S3 업로드 성공 1회 + files row 생성 확인
 - 키 누락/권한 실패 1회 재현
 
-### S21 / Day 48 — Shipment 최소(READY + tracking 포함)
+### S21 — Shipment 최소(READY + tracking 포함)
 
 - 주문당 shipment 1개 생성(READY)
 - DDL 기준: carrier/tracking_no NOT NULL → 생성 시점에 둘 다 입력
@@ -346,7 +346,7 @@ Verify
 - shipment 생성 시 carrier/tracking_no 저장 확인
 - 동일 주문 2번째 생성 시 DB/서비스에서 차단 확인
 
-### S22 / Day 49 — Admin 조회 최소(운영 관점)
+### S22 — Admin 조회 최소(운영 관점)
 
 - Admin 주문 리스트/상세 조회 1세트
 - Admin 결제 조회(또는 주문 상세에 결제 포함) 확인
@@ -359,7 +359,7 @@ Verify
 - USER 토큰 접근 403, ADMIN 토큰 200
 - 페이징/기간 조건 1개 동작 확인
 
-### S23 / Day 50 — 위시리스트 최소
+### S23 — 위시리스트 최소
 
 - add/remove/list 동작
 - (user_id, book_id) 유니크 유지
@@ -370,7 +370,7 @@ Verify
 
 - 동일 book 2회 add 시 유니크 정책 동작 확인
 
-### S24 / Day 51 — 리뷰 최소(구매자 + 1인1회 + 삭제)
+### S24 — 리뷰 최소(구매자 + 1인1회 + 삭제)
 
 - 구매자만 작성 가능(구매 이력 검증)
 - (user_id, book_id) 1인1회 유니크 유지
@@ -385,7 +385,7 @@ Verify
 - 구매자 작성 성공 1회
 - 작성자 본인 리뷰 삭제 성공 1회
 
-### S25 / Day 52 — AWS 인프라(RDS / EC2 기본)
+### S25 — AWS 인프라(RDS / EC2 기본)
 
 - RDS 생성 + 보안그룹(EC2에서 접근 가능)
 - EC2 생성 + SSH 접속 성공
@@ -397,7 +397,7 @@ Verify
 
 - EC2 → RDS 접속 1회 성공
 
-### S26 / Day 53 — 시나리오 테스트(+S3 포함)
+### S26 — 시나리오 테스트(+S3 포함)
 
 - 외부에서 API 접근 가능한 상태에서 시나리오 1개 완주
 - S3 업로드까지 포함한 시나리오 1개 완주
@@ -408,7 +408,7 @@ Verify
 
 - baseUrl=배포 주소로 성공/실패 1개씩 재현
 
-### S27 / Day 54 — 배포(v0.1)
+### S27 — 배포(v0.1)
 
 - EC2에서 앱 기동 성공(재기동 후에도 유지)
 - RDS 연결 성공(로컬 DB가 아님)
@@ -422,9 +422,9 @@ Verify
 
 ---
 
-## 🔸 Phase 4 — DoD (Day 55 ~ 70)
+## 🔸 Phase 4
 
-### S28 / Day 55 — Refund 골격(REQUESTED + refund_items)
+### S28 — Refund 골격(REQUESTED + refund_items)
 
 - 환불 요청 생성 API 동작(REQUESTED)
 - refund_items가 order_item 단위로 연결됨(부분환불 구조)
@@ -437,7 +437,7 @@ Verify
 - payment SUCCESS 주문에서만 refund 생성 성공
 - payment READY/FAILED면 refund 생성 409
 
-### S29 / Day 56 — Refund 검증(정합성)
+### S29 — Refund 검증(정합성)
 
 - 누적 환불 qty ≤ 주문 qty
 - refund.amount == sum(refund_items.amount)
@@ -450,7 +450,7 @@ Verify
 
 - 부분/전액/초과 3케이스 재현 가능
 
-### S30 / Day 57 — Refund 확정(COMPLETED / FAILED + ledger)
+### S30 — Refund 확정(COMPLETED / FAILED + ledger)
 
 - 환불 확정 API(또는 admin 확정)로 COMPLETED 전이
 - processed_at 저장
@@ -465,7 +465,7 @@ Verify
 - COMPLETED 1회 → ledger(VOID 또는 RETURN) 1회 기록 확인
 - 중복 확정 1회 요청 시 결과 불변
 
-### S31 / Day 58 — 결제 후 취소 정책 고정
+### S31 — 결제 후 취소 정책 고정
 
 - CANCELED는 “결제 전 취소”에서만 사용
 - 결제 SUCCESS 후 취소는 주문상태 PAID 유지 + Refund로 처리
@@ -478,7 +478,7 @@ Verify
 - 결제 전 취소 1회: order CANCELED + ledger 변화 없음
 - 결제 후 무효화 1회: order PAID 유지 + refund COMPLETED + ledger VOID 확인
 
-### S32 / Day 59 — Shipment 상태전이 강화
+### S32 — Shipment 상태전이 강화
 
 - READY→SHIPPED→DELIVERED 전이 구현
 - DELIVERED→RETURNED 전이 구현
@@ -491,7 +491,7 @@ Verify
 - 정상 전이 1회(READY→SHIPPED→DELIVERED)
 - 불허 전이 1회(예: DELIVERED→READY) 차단
 
-### S33 / Day 60 — Admin 최소 운영(금전 / 재고 / 환불 중심)
+### S33 — Admin 최소 운영(금전 / 재고 / 환불 중심)
 
 - Admin: 환불 조회 + 환불 확정 가능
 - Admin: 재고 수기 조정(MANUAL) 1개 API 가능
@@ -502,7 +502,7 @@ Verify
 
 - 환불 확정/재고 조정 수행 후 admin_logs 기록 확인
 
-### S34 / Day 61 — 동시성 재현 테스트
+### S34 — 동시성 재현 테스트
 
 - 동시 요청 테스트 코드 존재(ExecutorService 등)
 - “재고 차감 구간”은 결제 SUCCESS 처리 트랜잭션(=SUCCESS+PAID+ORDER ledger 결속)으로 정의
@@ -513,7 +513,7 @@ Verify
 
 - 5회 반복 재현 가능(초기 데이터 리셋 포함)
 
-### S35 / Day 62 — 동시성 해결 적용
+### S35 — 동시성 해결 적용
 
 - 선택한 1개 방식 적용(비관락/낙관락/Redisson 중 택1)
 - 재고 음수/초과판매 없음
@@ -524,7 +524,7 @@ Verify
 
 - 동시성 테스트 5회 연속 통과
 
-### S36 / Day 63 — 동시성 안정화
+### S36 — 동시성 안정화
 
 - flaky 없이 통과(최소 5회)
 - 경합/타임아웃 발생 시 로그로 원인 추적 가능
@@ -534,7 +534,7 @@ Verify
 
 - 5회 반복 안정 통과 + 로그 확인
 
-### S37 / Day 64 — 성능 타겟 선정/측정(전)
+### S37 — 성능 타겟 선정/측정(전)
 
 - “느린 조회 1개”를 딱 1개 선정
 - 측정 기준 고정(쿼리 수 or 응답 시간 중 1개)
@@ -544,7 +544,7 @@ Verify
 
 - 동일 데이터/동일 요청으로 전 수치 기록
 
-### S38 / Day 65 — 성능 개선/측정(후)
+### S38 — 성능 개선/측정(후)
 
 - fetch join/entity graph 등 1개로 개선
 - 개선 후 수치 기록(전/후 비교 가능)
@@ -554,7 +554,7 @@ Verify
 
 - 개선 전/후 수치 비교 기록 보존
 
-### S39 / Day 66 — QueryDSL 세팅 + 동적검색
+### S39 — QueryDSL 세팅 + 동적검색
 
 - QueryDSL 빌드/생성 정상
 - 동적검색 조건 2~3개 조합 동작
@@ -564,7 +564,7 @@ Verify
 
 - 조건 2개 조합 1회 성공
 
-### S40 / Day 67 — sales_stats API 1 (read-only)
+### S40 — sales_stats API 1 (read-only)
 
 - sales_stats VIEW 기반 조회 API 1개
 - 결제 SUCCESS/paid_at 기준 합산, 환불 COMPLETED/processed_at 차감 반영(샘플 확인)
@@ -575,7 +575,7 @@ Verify
 
 - from/to 범위 변경 시 값 변화 확인
 
-### S41 / Day 68 — sales_stats API 2 (선택)
+### S41 — sales_stats API 2 (선택)
 
 - Top N 또는 카테고리별 등 1개 추가(선택)
 - 1~2개로 종료
@@ -584,7 +584,7 @@ Verify
 
 - limit 적용 확인
 
-### S42 / Day 69 — AdminLog(AOP) 마감
+### S42 — AdminLog(AOP) 마감
 
 - @RequireRole / @AdminActionLog 흐름 동작
 - 돈/재고/배송/환불 변경 중 최소 3개 엔드포인트에 로그 남음
@@ -595,7 +595,7 @@ Verify
 
 - 3개 엔드포인트 실행 후 admin_logs 3건 이상 확인
 
-### S43 / Day 70 — 회귀/릴리즈(v0.2)
+### S43 — 회귀/릴리즈(v0.2)
 
 - 결제/웹훅/멱등/환불/재고/배송/동시성/성능이 다 같이 깨지지 않음
 - 시나리오 2개(성공 1, 실패 1) 재현 가능
@@ -608,9 +608,9 @@ Verify
 
 ---
 
-## 🔸 Phase 5 — DoD (Day 71 ~ 79)
+## 🔸 Phase 5
 
-### S44 / Day 71 — Docker 재현
+### S44 — Docker 재현
 
 - docker-compose로 DB 기동 가능
 - 로컬에서 “클론→환경설정→실행” 최소 절차 정리
@@ -620,7 +620,7 @@ Verify
 
 - 새 환경에서 “clone → compose up → run” 재현 1회
 
-### S45 / Day 72 — CI(build+test)
+### S45 — CI(build+test)
 
 - GitHub Actions에서 PR/푸시 시 build+test 동작
 - main 초록 유지
@@ -629,7 +629,7 @@ Verify
 
 - PR 1회로 CI 통과/실패 로그 확인
 
-### S46 / Day 73 — CD 시도 / 안되면 수동배포 절차 고정
+### S46 — CD 시도 / 안되면 수동배포 절차 고정
 
 - 자동 배포 되면 적용
 - 안되면 수동배포 절차로 종료
@@ -640,7 +640,7 @@ Verify
 
 - 배포 절차를 “명령어로” 재현 가능
 
-### S47 / Day 74 — 환경/시크릿/로그
+### S47 — 환경/시크릿/로그
 
 - local/dev/prod 환경변수 분리
 - 시크릿 레포/로그 노출 없음
@@ -650,7 +650,7 @@ Verify
 
 - prod 값이 로컬에 섞이지 않음 1회 점검
 
-### S48 / Day 75 — HTTPS/도메인(옵션 1일 컷)
+### S48 — HTTPS/도메인(옵션 1일 컷)
 
 - 1일 안에 되면 적용
 - 안되면 즉시 중단 + 중단 사유 기록
@@ -659,7 +659,7 @@ Verify
 
 - 적용 or 중단 기록이 README/릴리즈노트에 남음
 
-### S49 / Day 76 — 안정화
+### S49 — 안정화
 
 - 재기동/장애 복구 루틴 확보
 - 운영 체크리스트 5~10줄 고정
@@ -668,7 +668,7 @@ Verify
 
 - 프로세스 kill 후 복구 1회 성공
 
-### S50 / Day 77 — 회귀 패키징(Postman)
+### S50 — 회귀 패키징(Postman)
 
 - Postman 컬렉션 정리
 - 성공 1 + 실패 1 재현
@@ -678,7 +678,7 @@ Verify
 
 - 다음날 그대로 재현 가능
 
-### S51 / Day 78 — README 마감(핵심 포인트 중심)
+### S51 — README 마감(핵심 포인트 중심)
 
 - “리스크→정책→구현→검증” 흐름이 보이게 작성
 - 실행 방법(local + prod) 명시
@@ -688,7 +688,7 @@ Verify
 
 - README만 보고 최소 실행 가능
 
-### S52 / Day 79 — Final Freeze
+### S52 — Final Freeze
 
 - v1.0 태그/릴리즈 노트
 - 배포 상태 최종 확인
