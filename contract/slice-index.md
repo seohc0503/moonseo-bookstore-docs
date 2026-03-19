@@ -10,9 +10,9 @@ S03 Security 골격 (JWT + /api/admin/** + 401/403 + 소유위반=403 고정)
 S04 이메일 인증 send/confirm (만료/used/재요청 정책)
 
 S05 Auth 완주 (signup/login/refresh/logout + RTR + revoke)
-S06 Google OAuth2 Login (소셜 전용 로그인: 구글 로그인 성공 → 우리 JWT 발급 + 매핑 고정)
+S06 Google OAuth2 Login (소셜 전용 로그인: 구글 로그인 성공 → 우리 JWT 발급 + 최초 로그인 즉시 user/user_social 생성 + email 충돌 409(CONFLICT))
 
-S07 User/Profile (내 정보 조회/수정 + profile_completed + 소유위반=403 재사용)
+S07 User/Profile (내 정보 조회/수정 + phone 선택 입력 + 소유위반=403 재사용)
 S08 Address (CRUD + 기본배송지 정확히 1개 + 주문 주소 스냅샷 원칙)
 S09 Catalog (Category/Book list/detail + paging/sort 최소 + 상태/숨김 반영)
 S10 Google Books Import (ADMIN import 1개 + 중복방지 기준 1개 고정 + Catalog로 확인)
