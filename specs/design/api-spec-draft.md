@@ -90,10 +90,12 @@ Request
 {
   "email": "user@example.com",
   "password": "string",
-  "displayName": "string",
-  "contact": "010-0000-0000"
+  "displayName": "string"
 }
 ```
+- `phone`은 선택값이다. 보내면 저장할 수 있지만, 누락/null이어도 가입을 막지 않는다.
+- `users.phone`은 프로필 연락처이다.
+- 실제 배송 연락처는 배송지의 `user_address.phone`에서 입력·검증하고, 주문 시점에는 `orders.receiver_phone`으로 스냅샷 저장한다.
 
 Response 201
 
@@ -209,33 +211,11 @@ Response 200
 ```json
 {
   "tokenPair": { "accessToken": "jwt", "refreshToken": "jwt" },
-  "user": { "id": 1, "email": "user@example.com", "displayName": "string" },
-  "profileCompleted": false
+  "user": { "id": 1, "email": "user@example.com", "displayName": "string" }
 }
 ```
-
-### 1.10 소셜 추가정보 입력(프로필 완료)
-
-**POST** `/users/me/profile-completion` (Member)
-
-Request
-
-```json
-{
-  "displayName": "string",
-  "contact": "010-0000-0000",
-  "birthDate": "1997-01-01",
-  "gender": "M|F|OTHER|UNKNOWN"
-}
-```
-
-Response 200
-
-```json
-{ "profileCompleted": true }
-```
-
----
+- 최초 소셜 로그인도 추가 profile completion 단계 없이 즉시 회원 생성 후 JWT를 발급한다.
+- 동일 email의 일반 가입 계정이 이미 있으면 409(CONFLICT)로 차단한다.
 
 ## 2. Users & Addresses
 
