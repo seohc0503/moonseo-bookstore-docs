@@ -70,10 +70,10 @@
 {
   "email": "user@test.com",
   "password": "Password123!",
-  "name": "홍길동",
-  "phone": "010-1234-5678"
+  "name": "홍길동"
 }
 ```
+- `phone` 필드는 선택값이다.
 - success 예시:
 ```json
 {
