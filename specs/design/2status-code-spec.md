@@ -18,8 +18,7 @@
 | PaymentStatus | payments.status | FAILED | 결제 실패 | enum-string | 결제 승인 실패 |
 | PaymentStatus | payments.status | CANCELED | 전액 환불 완료 | enum-string | 금액 기준 전액 환불이 완료된 상태 |
 |  |  |  |  |  |  |
-| ShipmentStatusCode | shipments.status_id | READY | 출고 대기 | enum-lookup | 출고 전 상태.
-Shipment는 OrderStatus=PAID 상태에서만 최초 생성 가능. |
+| ShipmentStatusCode | shipments.status_id | READY | 출고 대기 | enum-lookup | 출고 전 상태.Shipment는 OrderStatus=PAID 상태에서만 최초 생성 가능. |
 | ShipmentStatusCode | shipments.status_id | SHIPPED | 출고 완료 | enum-lookup | 배송 중 (출고 완료 후) |
 | ShipmentStatusCode | shipments.status_id | DELIVERED | 배송 완료 | enum-lookup |  |
 | ShipmentStatusCode | shipments.status_id | RETURNED | 반품 완료 | enum-lookup |  |
