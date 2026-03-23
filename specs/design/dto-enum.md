@@ -19,6 +19,7 @@ public enum InventoryReasonCode { ORDER, VOID, RETURN, MANUAL }
 public enum ShipmentCarrierCode { CJ, LOGEN, POST, HANJIN }
 public enum FileOwnerType       { NOTICE, INQUIRY, REVIEW }
 public enum ExtSource           { GOOGLE_BOOKS, NAVER_BOOKS }
+public enum SocialProvider      { GOOGLE }
 
 // code-only enum (DB X)
 public enum UserRole            { USER, ADMIN }
