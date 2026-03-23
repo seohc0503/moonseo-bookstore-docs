@@ -38,8 +38,8 @@
 ## Status Codes (저장 방식 고정)
 
 15. lookup(enum-lookup): UserStatusCode, BookStatusCode, OrderStatusCode, ShipmentStatusCode, InquiryStatusCode.
-16. enum-string(app-managed): PaymentStatus, RefundStatus, InventoryReasonCode, ExtSource.
-17. AdminAction은 code-only enum(저장은 문자열 action).
+16. enum-string(app-managed): PaymentStatus, RefundStatus, InventoryReasonCode, ExtSource, SocialProvider.
+17. code-only enumd(DB X) : UserRole, AdminAction.
 
 ## Payment Row 생성 규칙(DDL 기반, 고정)
 
