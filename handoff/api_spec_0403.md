@@ -86,7 +86,13 @@ Authorization: Bearer {accessToken}
 - `method`
 - `timestamp`
 
-### 3.2 validation 에러일 때 추가 필드
+### 3.2 details.reason 규칙
+- details.reason은 사용자/개발자가 바로 읽을 수 있는 설명문이다.
+- details.reason에 enum/상수형 문자열을 넣지 않는다.
+- 기계식 세부 식별이 필요하면 details.reasonCode 같은 별도 필드를 사용한다.
+- VALIDATION_ERROR의 details.errors[].reason도 같은 원칙을 따른다.
+
+### 3.3 validation 에러일 때 추가 필드
 `VALIDATION_ERROR`에서는 `details.errors` 배열이 추가된다.
 
 ```json
@@ -109,7 +115,7 @@ Authorization: Bearer {accessToken}
 }
 ```
 
-### 3.3 주요 에러 코드
+### 3.4 주요 에러 코드
 | code | http status | 의미 |
 |---|---:|---|
 | `VALIDATION_ERROR` | 400 | 요청 형식/필드 검증 실패 |
