@@ -458,6 +458,21 @@
   - 재고 부족 상태에서 결제 성공 처리
   - Core Line에서 shipment / post-shipment 로직 기대
 
+### 19.1 details 세부 규칙
+
+- `code`는 machine-readable 전역 식별자다. (`AUTH_REQUIRED`, `FORBIDDEN`, `NOT_FOUND` 등)
+- `message`는 `ErrorCode`의 기본 메시지다.
+- `details.reason`은 **client / 개발자가 바로 읽을 수 있는 human-readable 설명문**으로 사용한다.
+- `details.reason`은 enum / 상수 / localization key / 내부 분기 코드로 사용하지 않는다.
+- 특별한 사유가 없으면 `details.reason`은 한국어 한 줄 문장으로 작성한다.
+- machine-readable 추가 식별자가 정말 필요하면 `details.reason`에 억지로 넣지 말고,
+  별도 필드(`reasonCode`, `oauth2ErrorCode`, `currentStatus`, `targetStatus` 등)를 명시적으로 추가한다.
+- 기본 원칙:
+  - `code` = 기계식 전역 분류
+  - `details.reason` = 사람용 구체 설명
+  - 기타 details 필드 = 디버깅/맥락용 scalar 값
+- validation 에러에서는 `details.errors[].reason`도 같은 원칙으로 human-readable 문장을 사용한다.
+
 ---
 
 ## 20. Test Code Policy
