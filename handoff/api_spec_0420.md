@@ -39,10 +39,13 @@
 Content-Type: application/json
 ```
 
-### 2.4 인증 방식
+### 2.4 인증/토큰 표기 규칙
 - Bearer JWT 사용
-- access token은 헤더로 전달
-- refresh token은 body로 전달
+- access token은 헤더로 전달한다.
+- refresh token은 request body로 전달한다.
+- 이 문서에서 **Access Token Header 필요**는 `Authorization: Bearer {accessToken}` 헤더 필요 여부를 뜻한다.
+- 이 문서에서 **Refresh Token Body 필요**는 request body에 `refreshToken` 필드가 필요한지를 뜻한다.
+- 따라서 `/api/auth/refresh`, `/api/auth/logout`은 **Access Token Header는 불필요**하지만 **Refresh Token Body는 필요**하다.
 
 ```http
 Authorization: Bearer {accessToken}
@@ -151,7 +154,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `POST`
 - **Path**: `/api/auth/email-verifications/send`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 
 ### Request Body
 | field | type | required | rule |
@@ -214,7 +218,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `POST`
 - **Path**: `/api/auth/email-verifications/confirm`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 
 ### Request Body
 | field | type | required | rule |
@@ -278,7 +283,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `POST`
 - **Path**: `/api/auth/signup`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 
 ### Request Body
 | field | type | required | rule |
@@ -363,7 +369,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `POST`
 - **Path**: `/api/auth/login`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 
 ### Request Body
 | field | type | required | rule |
@@ -434,7 +441,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `POST`
 - **Path**: `/api/auth/refresh`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 필요
 - **설명**: body에 리프레시 토큰을 넣어 새 token pair를 받는다.
 
 ### Request Body
@@ -486,7 +494,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `POST`
 - **Path**: `/api/auth/logout`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 필요
 - **설명**: body에 리프레시 토큰을 넣어 해당 refresh를 revoke한다.
 
 ### Request Body
@@ -522,7 +531,8 @@ Authorization: Bearer {accessToken}
 ### 4.7.1 OAuth2 시작점
 - **Method**: `GET`
 - **Path**: `/oauth2/authorization/google`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 
 ### 동작
 브라우저가 이 URL로 이동하면 Google consent 화면으로 redirect 된다.
@@ -539,7 +549,8 @@ Authorization: Bearer {accessToken}
 ### 4.7.2 Google callback
 - **Method**: `GET`
 - **Path**: `/login/oauth2/code/google`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 - **설명**: Google 인증이 끝난 뒤 provider가 호출하는 backend callback
 
 ### Success Response
@@ -596,7 +607,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `GET`
 - **Path**: `/api/health`
-- **Auth**: 불필요
+- **Access Token Header**: 불필요
+- **Refresh Token Body**: 불필요
 
 ### Success Response
 ```json
@@ -608,13 +620,14 @@ Authorization: Bearer {accessToken}
 
 ---
 
-## 5. 인증 필요 API
+## 5. Access Token Header 필요 API
 
 ## 5.1 본인 프로필 조회
 
 - **Method**: `GET`
 - **Path**: `/api/users/{userId}/profile`
-- **Auth**: 필요
+- **Access Token Header**: 필요
+- **Refresh Token Body**: 불필요
 
 ### Request Header
 ```http
@@ -646,7 +659,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `PATCH`
 - **Path**: `/api/users/{userId}/profile`
-- **Auth**: 필요
+- **Access Token Header**: 필요
+- **Refresh Token Body**: 불필요
 
 ### Request Header
 ```http
@@ -744,7 +758,8 @@ Authorization: Bearer {accessToken}
 
 - **Method**: `GET`
 - **Path**: `/api/admin/auth-check`
-- **Auth**: `ADMIN` 필요
+- **Access Token Header**: 필요 (`ADMIN` 권한)
+- **Refresh Token Body**: 불필요
 
 ### Success Response
 ```json
@@ -760,9 +775,9 @@ Authorization: Bearer {accessToken}
 
 ---
 
-## 8. 프론트 전달용 핵심 메모
+## 6. 프론트 전달용 핵심 메모
 
-### 8.1 지금 바로 붙을 핵심
+### 6.1 지금 바로 붙을 핵심
 - 이메일 인증 발송
 - 이메일 인증 확인
 - 회원가입
@@ -773,7 +788,7 @@ Authorization: Bearer {accessToken}
 - 공개 health
 - 본인 프로필 조회/수정
 
-### 8.2 프론트에서 바로 기억할 것
+### 6.2 프론트에서 바로 기억할 것
 1. signup 전 email verification confirm이 먼저다.
 2. login / social login 성공 시 access + refresh 둘 다 받는다.
 3. refresh 성공 시 refresh token도 반드시 교체해야 한다.
@@ -784,21 +799,21 @@ Authorization: Bearer {accessToken}
 
 ---
 
-## 9. 빠른 요약 표
+## 7. 빠른 요약 표
 
-| method | path | auth | 비고 |
-|---|---|---|---|
-| POST | `/api/auth/email-verifications/send` | 없음 | 이메일 인증 코드 발송 |
-| POST | `/api/auth/email-verifications/confirm` | 없음 | 같은 코드 재확인 성공 가능 |
-| POST | `/api/auth/signup` | 없음 | email confirm 선행 필요 |
-| POST | `/api/auth/login` | 없음 | token pair 반환 |
-| POST | `/api/auth/refresh` | 없음 | RTR, 새 refresh로 교체 필요 |
-| POST | `/api/auth/logout` | 없음 | 204 No Content |
-| GET | `/oauth2/authorization/google` | 없음 | Google consent로 redirect |
-| GET | `/login/oauth2/code/google` | 없음 | callback, 성공 시 token pair JSON |
-| GET | `/api/health` | 없음 | 공개 health |
-| GET | `/api/users/{userId}/profile` | accessToken | 본인 프로필 조회 |
-| PATCH | `/api/users/{userId}/profile` | accessToken | 본인 프로필 수정 |
-| GET | `/api/admin/auth-check` | ADMIN | 관리자 권한 확인 |
+| method | path | access token header | refresh token body | 비고 |
+|---|---|---|---|---|
+| POST | `/api/auth/email-verifications/send` | 불필요 | 불필요 | 이메일 인증 코드 발송 |
+| POST | `/api/auth/email-verifications/confirm` | 불필요 | 불필요 | 같은 코드 재확인 성공 가능 |
+| POST | `/api/auth/signup` | 불필요 | 불필요 | email confirm 선행 필요 |
+| POST | `/api/auth/login` | 불필요 | 불필요 | token pair 반환 |
+| POST | `/api/auth/refresh` | 불필요 | 필요 | RTR, 새 refresh로 교체 필요 |
+| POST | `/api/auth/logout` | 불필요 | 필요 | 204 No Content |
+| GET | `/oauth2/authorization/google` | 불필요 | 불필요 | Google consent로 redirect |
+| GET | `/login/oauth2/code/google` | 불필요 | 불필요 | callback, 성공 시 token pair JSON |
+| GET | `/api/health` | 불필요 | 불필요 | 공개 health |
+| GET | `/api/users/{userId}/profile` | 필요 | 불필요 | 본인 프로필 조회 |
+| PATCH | `/api/users/{userId}/profile` | 필요 | 불필요 | 본인 프로필 수정 |
+| GET | `/api/admin/auth-check` | 필요 (`ADMIN`) | 불필요 | 관리자 권한 확인 |
 
 ---
