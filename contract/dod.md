@@ -993,32 +993,41 @@
 
 ---
 
-### S28 — 환경 / 시크릿 / 로그 기본
+### S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
 
 - Related
   - S25
   - S26
 
 - Goal
-  - local / dev / prod 분리와 기본 로그 정책을 고정한다.
+  - local / dev / prod 분리와 기본 로그 정책, 그리고 최소 모니터링 기준을 고정한다.
 
 - Include
   - 프로필 분리
   - 시크릿 하드코딩 금지
   - 민감정보 로그 노출 금지
-  - 결제 / 웹훅 로그 추적 가능
+  - 결제 / 웹훅 / 환불 / 동시성 핵심 로그 추적 가능
+  - Spring Boot Actuator 도입
+  - `/actuator/health`, `/actuator/info`, `/actuator/metrics` 최소 확인 가능
+  - 핵심 거래 흐름용 counter/timer 2~5개
 
 - Exclude
-  - 관측 플랫폼 도입
+  - Prometheus / Grafana / ELK / OpenSearch
+  - APM / distributed tracing / alerting / dashboard
   - 고급 보안 설정
 
 - Fixed Policy
-  - 시크릿은 코드에 넣지 않는다.
-  - 로그에는 민감정보를 그대로 남기지 않는다.
+  - public health endpoint 는 계속 `/api/health` 를 사용한다.
+  - `/actuator/**` 는 public endpoint 로 열지 않는다.
+  - 최소 모니터링은 local/dev 또는 제한된 내부 노출 전제로만 사용한다.
+  - 메트릭 대상은 결제 / 웹훅 / 환불 / 동시성 같은 핵심 거래 흐름으로 제한한다.
+  - 프레임워크 debug 로그는 상시 기본값으로 켜두지 않는다.
 
 - Verify
   - 프로필 분리 확인 1회
   - 로그 민감정보 노출 없음 확인
+  - `/actuator/health` / `/actuator/info` / `/actuator/metrics` 확인 1회
+  - 핵심 메트릭 1~2개 증가 확인 1회
 
 ---
 
@@ -1040,6 +1049,7 @@
   - 검증 포인트
   - Core / Post-Core / Reserved 범위 설명
   - Catalog data provision policy 설명
+  - 로그 / 최소 모니터링 정책과 actuator 확인 방법
 
 - Exclude
   - 초안 API spec 재사용
@@ -1049,10 +1059,12 @@
   - README는 포장 문서가 아니라 실행 / 방어 문서다.
   - 현재 active scope 기준으로만 작성한다.
   - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
+  - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
 
 - Verify
   - README만 보고 최소 실행 가능
   - Catalog data bootstrap 경로 / 방법 이해 가능
+  - README만 보고 health / logging / metrics 확인 방법을 이해할 수 있어야 한다.
 
 ---
 
