@@ -36,3 +36,4 @@
 "시스템","배포","AWS 최소 배포","EC2 + RDS","EC2에서 앱을 기동하고 RDS와 연결한다. 배포 목표는 동작 증명이다. 배포 환경에서 health check와 핵심 시나리오 1회를 재현해야 한다."
 "시스템","재현성","docker-compose 최소 로컬 재현","app + mysql docker-compose","새 환경에서 clone 후 최소 실행 재현 경로를 제공한다."
 "시스템","환경관리","프로필 / 시크릿 / 로그 / 최소 모니터링 기본 정책","local / dev / prod 프로필, 결제/웹훅 로그, actuator 최소 노출","시크릿은 코드에 하드코딩하지 않는다. 민감정보를 로그에 그대로 남기지 않는다. 결제/웹훅/환불/동시성 흐름은 추적 가능해야 한다. /api/health는 public으로 유지하고 /actuator/**는 public으로 열지 않는다."
+"시스템","모니터링","최소 모니터링(Actuator / Metrics)","local/dev 또는 제한된 내부 노출, 핵심 거래 흐름 이벤트","현재 라인에서는 Spring Boot Actuator 기반 최소 모니터링만 다룬다. /actuator/health, /actuator/info, /actuator/metrics 를 확인 가능해야 하며, counter/timer 2~5개 수준의 최소 메트릭만 둔다. Prometheus/Grafana/ELK/APM/tracing/alerting 구축은 현재 라인 범위에서 제외한다."
