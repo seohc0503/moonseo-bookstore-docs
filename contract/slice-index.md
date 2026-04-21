@@ -49,13 +49,15 @@ S24 — CI 최소
 S25 — AWS 인프라  
 S26 — 배포 v0.1  
 S27 — docker-compose 최소 재현  
-S28 — 환경 / 시크릿 / 로그 기본  
+S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
 S29 — README  
 S30 — Final Freeze  
 
 - `Core Implementation Line`의 종료 슬라이스는 `S30`이다.
 - S07 ~ S30에서는 주문 / 결제 / 웹훅 / 멱등성 / 환불 / 동시성 / 배포 증명을 우선한다.
 - S07 ~ S30에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
+- S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
+- 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line 에서 다루지 않는다.
 
 ---
 
@@ -88,6 +90,7 @@ S34 — 회귀 / 릴리즈 v0.2
 - HTTPS / 도메인
 - 안정화 / 관측 루틴
 - Postman 회귀 패키징
+- 관측 플랫폼 / 대시보드 / 알림 / APM / tracing / 고도화 관측 루틴
 
 ---
 
