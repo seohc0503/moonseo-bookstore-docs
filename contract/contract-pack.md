@@ -57,13 +57,13 @@
 
 - Public
   - `/api/health`
-  - `/auth/email-verifications/**`
-  - `/auth/signup`
-  - `/auth/login`
-  - `/auth/refresh`
-  - `/auth/logout`
+  - `/api/auth/email-verifications/**`
+  - `/api/auth/signup`
+  - `/api/auth/login`
+  - `/api/auth/refresh`
+  - `/api/auth/logout`
   - `/oauth2/**`
-  - `/login/oauth2/**`
+  - `/api/login/oauth2/**`
   - Swagger / API docs
   - Catalog list / detail / search endpoints
   - Payment webhook endpoint
