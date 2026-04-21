@@ -5,6 +5,7 @@
 
 ## 0. Document Role
 
+- 어떤 문서들보다도 moonseo-bookstore repository의 실제 코드가 최우선 기준이다.
 - 이 문서는 프로젝트 전역의 **고정 규칙**을 정의한다.
 - 이 문서는 진행 상태를 기록하지 않는다.
 - 슬라이스별 완료 조건은 `contract/dod.md`를 따른다.
