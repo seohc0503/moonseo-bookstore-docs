@@ -88,7 +88,6 @@ S34 — 회귀 / 릴리즈 v0.2
 - AdminLog(AOP)
 - CD
 - HTTPS / 도메인
-- 안정화 / 관측 루틴
 - Postman 회귀 패키징
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing / 고도화 관측 루틴
 
