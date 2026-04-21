@@ -44,7 +44,7 @@
   - Notice / FAQ / Inquiry
   - Direct buy
   - 외부 Book Import API
-  - CD / HTTPS / 관측 루틴 / Postman 패키징
+  - CD / HTTPS / 관측 플랫폼 / 대시보드 / 알림 / APM / tracing / Postman 패키징
 - `Post-Core Extension Line`에서 새로 열리는 범위는 아래로 제한한다.
   - S31: 동시성 안정화
   - S32: Shipment 최소
@@ -75,6 +75,10 @@
   - Refund
 - Admin
   - `/api/admin/**`
+
+- 현재 라인의 public health endpoint 는 `/api/health`다.
+- Spring Boot Actuator endpoint 는 current line 에서 public endpoint 로 열지 않는다.
+- 최소 모니터링용 `/actuator/health`, `/actuator/info`, `/actuator/metrics` 는 local/dev 또는 제한된 내부 노출 전제로만 사용한다.
 - Catalog / Search / Book Detail은 현재 라인에서 **public**으로 연다.
 - Cart / Order / Refund / Address / Profile은 authenticated로 유지한다.
 - Payment webhook endpoint는 public으로 열고, 현재 라인에서는 provider 서명 검증을 구현하지 않는다.
@@ -195,6 +199,8 @@
 - REST(JSON)
 - JUnit5 / Spring Boot Test / MockMvc
 - GitHub Actions
+- Spring Boot Actuator (S28 최소 모니터링 범위)
+- Micrometer (Actuator 기본 metrics)
 - AWS 최소 범위: EC2 + RDS
 - 로컬 최소 재현 범위: `app + mysql docker-compose`
 
@@ -432,7 +438,17 @@
 - Docker는 “운영 전체 재현”이 아니라 “최소 실행 재현” 목적이다.
 - CI는 현재 라인 필수다.
 - CD는 현재 라인 대상이 아니다.
-- HTTPS / 도메인 / 관측 루틴은 현재 라인 대상이 아니다.
+- HTTPS / 도메인은 현재 라인 대상이 아니다.
+- 고도화된 관측 플랫폼(대시보드 / 알림 / APM / tracing)은 현재 라인 대상이 아니다.
+
+## 18.1 Minimal Monitoring Scope
+
+- 현재 라인에서 다루는 monitoring 은 S28의 최소 모니터링만 뜻한다.
+- 최소 범위는 Spring Boot Actuator + 기본 log level 정리 + 핵심 흐름용 counter/timer 2~5개다.
+- 기본 확인 endpoint 는 `/actuator/health`, `/actuator/info`, `/actuator/metrics` 로 제한한다.
+- 외부 public health check 는 계속 `/api/health` 를 사용한다.
+- metric 대상은 결제 / 웹훅 / 환불 / 동시성 같은 핵심 거래 흐름으로 제한한다.
+- Prometheus / Grafana / ELK / OpenSearch / APM / distributed tracing / alerting / dashboard 구축은 current line 범위에서 제외한다.
 
 ---
 
