@@ -142,9 +142,12 @@ Authorization: Bearer {accessToken}
 | `FORBIDDEN` | 403 | 권한 부족 / 비활성 사용자 / 소유권 위반 |
 | `NOT_FOUND` | 404 | 대상 없음 |
 | `METHOD_NOT_ALLOWED` | 405 | 허용되지 않은 메서드 |
-| `CONFLICT` | 409 | 중복/상태 충돌 |
-| `STATE_INVALID` | 409 | 상태 전이 불가 |
+| `CONFLICT` | 409 | 중복 / 개수 제한 / 정책 충돌 |
+| `STATE_INVALID` | 409 | 선행 상태 미충족 / 허용되지 않은 workflow 상태 |
 | `INTERNAL_ERROR` | 500 | 서버 내부 오류 |
+
+- `CONFLICT`는 현재 상태는 정상인데 이번 요청을 허용할 수 없는 경우에 사용한다.
+- `STATE_INVALID`는 요청 형식 문제가 아니라, 이메일 인증처럼 선행 상태가 맞지 않아 현재 흐름을 진행할 수 없는 경우에도 사용한다.
 
 ---
 
