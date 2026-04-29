@@ -465,6 +465,31 @@
   - `STATE_INVALID`
   - `PAYMENT_ERROR`
   - `IDEMPOTENCY_CONFLICT`
+
+### 19.0 409 code 분류 원칙
+
+- `CONFLICT`
+  - 요청 형식은 유효하지만, 중복 / 개수 제한 / 유니크 제약 / 정책과 충돌해 처리할 수 없는 경우에 사용한다.
+  - 현재 저장 상태 자체가 깨진 경우가 아니라, 현재 상태는 정상인데 이번 요청을 허용할 수 없는 경우다.
+
+- `STATE_INVALID`
+  - 요청 형식은 유효하지만, 선행 상태가 충족되지 않았거나 저장된 현재 상태가 불변식에 어긋나 있어 현재 workflow / 상태 전이를 진행할 수 없는 경우에 사용한다.
+  - 단순 정책 거절이 아니라, 요청 전에 이미 상태 / 선행조건이 맞지 않는 경우다.
+
+- 예시
+  - `CONFLICT`
+    - 중복 이메일 가입
+    - 주소 최대 개수 초과
+    - 마지막 주소 삭제 시도
+    - 현재 기본배송지 삭제 시도
+    - DB 무결성 제약 위반 fallback
+  - `STATE_INVALID`
+    - 이메일 인증 요청 내역 없음
+    - 이메일 인증 만료 / 코드 불일치 / 인증 미완료
+    - 기본배송지 전환 시 현재 기본배송지 부재
+    - `payment SUCCESS`인데 `order`가 `PLACED`
+    - `refund COMPLETED`인데 `payment`가 `READY / FAILED`
+
 - 불가능 케이스는 DB 오류에 기대지 말고 Service에서 먼저 검증 후 처리한다.
 - 대표 불가능 케이스
   - payment SUCCESS인데 order가 PLACED로 남아 있음
