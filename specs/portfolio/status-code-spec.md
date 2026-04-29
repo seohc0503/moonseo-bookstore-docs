@@ -118,6 +118,16 @@
 | `PAYMENT_ERROR` | PG ready / approve / refund 처리 실패 | 결제 처리 실패 계열 |
 | `IDEMPOTENCY_CONFLICT` | 동일 `transaction_id`에 대한 `order / amount / status` 해석 충돌 | settlement 멱등 충돌 |
 
+### 5.1 409 code 분류 메모
+
+- `CONFLICT`
+  - 현재 저장 상태는 정상인데, 이번 요청이 그 상태와 충돌하는 경우다.
+  - 예: 중복 이메일 가입, 주소 최대 개수 초과, 마지막 주소 삭제 시도, 현재 기본배송지 삭제 시도
+
+- `STATE_INVALID`
+  - 요청 전에 이미 선행 상태가 안 맞거나 저장 상태가 비정상이라, 현재 흐름을 진행할 수 없는 경우다.
+  - 예: 이메일 인증 row 없음 / 만료 / 코드 불일치 / 인증 미완료, 기본배송지 전환 시 현재 기본배송지 부재
+
 ---
 
 ## 6. 제외 원칙
