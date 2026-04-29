@@ -113,8 +113,8 @@
 | `FORBIDDEN` | 권한 부족 또는 owner 위반 | 타인 리소스 접근 포함 |
 | `VALIDATION_ERROR` | 요청 필드 / 형식 / 기본 검증 실패 |  |
 | `NOT_FOUND` | 리소스 없음 |  |
-| `CONFLICT` | 중복 / 정합성 / 비즈니스 충돌 |  |
-| `STATE_INVALID` | 허용되지 않은 상태 전이 또는 현재 상태에서 불가능한 요청 |  |
+| `CONFLICT` | 요청 형식은 유효하지만, 중복 / 개수 제한 / 유니크 제약 / 정책과 충돌해 처리할 수 없음 |  |
+| `STATE_INVALID` | 요청 형식은 유효하지만, 선행 상태가 충족되지 않았거나 저장된 현재 상태가 불변식에 어긋나 있어 workflow / 상태 전이를 진행할 수 없음 |  |
 | `PAYMENT_ERROR` | PG ready / approve / refund 처리 실패 | 결제 처리 실패 계열 |
 | `IDEMPOTENCY_CONFLICT` | 동일 `transaction_id`에 대한 `order / amount / status` 해석 충돌 | settlement 멱등 충돌 |
 
