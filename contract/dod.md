@@ -1,7 +1,5 @@
 # DoD
 
-```rust
-# DoD
 
 ## 0. Interpretation
 
@@ -17,6 +15,7 @@
 - 이 문서는 진행 상태를 기록하지 않는다.
 - 현재 슬라이스가 `Foundation` 또는 `Core Implementation`에 속하면, 후속 라인 기능을 선구현하지 않는다.
 - 완료된 과거 슬라이스 설명은 **해당 시점의 역사적 계약**이다. 현재 main branch는 이후 슬라이스 변경을 포함할 수 있으며, 현재 구현 판단은 항상 `now` 슬라이스와 `Contract Pack`을 우선한다.
+- `Verify`는 최소 검증 기준이며, 각 bullet을 반드시 독립 테스트 메서드로 1:1 구현하라는 뜻은 아니다. 하나의 테스트가 여러 Verify 항목을 함께 닫을 수 있다.
 
 ---
 
@@ -380,723 +379,659 @@
 ### S10 — Search 최소
 
 - Related
-  - S09
-
+    - S09
 - Goal
-  - 검색 API 1개로 키워드 / 카테고리 조합 검색을 최소 수준으로 제공한다.
-
+    - 검색 API 1개로 키워드 / 카테고리 조합 검색을 최소 수준으로 제공한다.
 - Include
-  - 키워드 검색
-  - 카테고리 조건
-  - 키워드 + 카테고리 조합
-  - public search endpoint
-
+    - 키워드 검색
+    - 카테고리 조건
+    - 키워드 + 카테고리 조합
+    - public search endpoint
 - Exclude
-  - QueryDSL
-  - 고급 정렬
-  - 검색 최적화
-
+    - QueryDSL
+    - 고급 정렬
+    - 검색 최적화
 - Fixed Policy
-  - 현재 라인에서 QueryDSL은 사용하지 않는다.
-  - Search endpoint는 public으로 연다.
-  - 단순 구현으로 끝낸다.
-  - 검색 검증은 S09 bulk dataset을 기준으로 수행한다.
-
+    - 현재 라인에서 QueryDSL은 사용하지 않는다.
+    - Search endpoint는 public으로 연다.
+    - 단순 구현으로 끝낸다.
+    - 검색 검증은 S09 bulk dataset을 기준으로 수행한다.
 - Verify
-  - 조건 1개 / 2개 조합 각각 결과 변화 확인
-  - paging / category 조합이 실제로 다른 결과를 내는지 확인
+    - 조건 1개 / 2개 조합 각각 결과 변화 확인
+    - paging / category 조합이 실제로 다른 결과를 내는지 확인
 
 ---
 
 ### S11 — Cart
 
 - Related
-  - S09
-  - S10
-
+    - S09
+    - S10
 - Goal
-  - 장바구니 기본 동작과 `price_snapshot` 저장을 고정한다.
-
+    - 장바구니 기본 동작과 `price_snapshot` 저장을 고정한다.
 - Include
-  - add / update / delete
-  - 동일 도서 중복 담기 정책
-  - `price_snapshot` 저장
-  - cart 조회
-
+    - add / update / delete
+    - 동일 도서 중복 담기 정책
+    - `price_snapshot` 저장
+    - cart 조회
 - Exclude
-  - 쿠폰
-  - 프로모션
-  - 배송 계산
-
+    - 쿠폰
+    - 프로모션
+    - 배송 계산
 - Fixed Policy
-  - 동일 도서를 새 row로 계속 쌓지 않는다.
-  - 중복 정책은 수량 병합 등 한 가지로 고정한다.
-  - `cart_items.price_snapshot`은 담는 시점의 `books.sale_price`다.
-  - 현재 라인의 cart 금액 기준 통화는 `KRW` 단일 고정이다.
-  - `price_snapshot`은 정보성 값이다.
-  - 최종 주문 금액은 S12에서 현재 `books.sale_price` 기준으로 다시 계산한다.
-
+    - 동일 도서를 새 row로 계속 쌓지 않는다.
+    - 중복 정책은 수량 병합 등 한 가지로 고정한다.
+    - `cart_items.price_snapshot`은 담는 시점의 `books.sale_price`다.
+    - 현재 라인의 cart 금액 기준 통화는 `KRW` 단일 고정이다.
+    - `price_snapshot`은 정보성 값이다.
+    - 최종 주문 금액은 S12에서 현재 `books.sale_price` 기준으로 다시 계산한다.
+    - cart add 대상 book은 public catalog에서 노출 가능한 도서만 허용한다.
+    - `BookStatus=HIDDEN` 도서는 cart add/update 대상이 될 수 없다.
+    - `OUT_OF_STOCK` 도서는 cart에 담을 수는 있지만, S12 주문 생성 시 재고 부족이면 차단한다.
+    - cart item quantity는 1 이상으로 고정한다.
+    - quantity=0은 update가 아니라 delete endpoint를 사용한다.
 - Verify
-  - 동일 도서 2회 add 시 정책대로 반영
-  - `price_snapshot` 조회 확인
-  - snapshot 값이 `sale_price` 기준인지 확인
+    - 동일 도서 2회 add 시 정책대로 반영
+    - `price_snapshot` 조회 확인
+    - snapshot 값이 `sale_price` 기준인지 확인
+    - HIDDEN 도서 add 실패 확인
+    - quantity 0 이하 실패 확인
 
 ---
 
 ### S12 — Order 생성 (cart 기반, PLACED)
 
 - Related
-  - S08
-  - S11
-
+    - S08
+    - S09
+    - S11
 - Goal
-  - 결제 전 주문 생성과 주문 스냅샷 저장을 원자적으로 닫는다.
-
+    - 결제 전 주문 생성과 주문 스냅샷 저장을 원자적으로 닫는다.
 - Include
-  - cart 기반 주문 생성
-  - `Order(PLACED)` 저장
-  - `OrderItem` 저장
-  - 금액 서버 계산
-  - 주소 스냅샷 저장
-  - 주문 생성 트랜잭션 원자성
-  - `payment_method_id` 저장
-  - `order_no` 생성
-  - 주문 성공 후 선택 cart item 정리
-
+    - cart 기반 주문 생성
+    - `Order(PLACED)` 저장
+    - `OrderItem` 저장
+    - 금액 서버 계산
+    - 주소 스냅샷 저장
+    - 주문 생성 트랜잭션 원자성
+    - `payment_method_id` 저장
+    - `order_no` 생성
+    - 주문 성공 후 선택 cart item 정리
 - Exclude
-  - direct buy
-  - Payment row 생성
-  - 재고 차감
-  - shipment 생성
-  - 환불 생성
-
+    - direct buy
+    - Payment row 생성
+    - 재고 차감
+    - shipment 생성
+    - 환불 생성
 - Fixed Policy
-  - 현재 라인의 주문 진입 경로는 cart 기반만 허용한다.
-  - direct buy는 구현하지 않는다.
-  - 주문 요청은 선택된 `cart_item_ids` 목록을 받는다.
-  - cart 전체 일괄 주문은 현재 라인에서 기본값으로 사용하지 않는다.
-  - `cart_item_ids`는 비어 있을 수 없다.
-  - 모든 `cart_item_ids`는 로그인 사용자의 cart 소속이어야 한다.
-  - `PLACED` 단계에서 재고 차감 금지
-  - 주문 금액은 서버 계산
-  - 주소 스냅샷은 서버가 채움
-  - 장바구니 snapshot과 현재 `sale_price`가 달라도, 주문은 현재 `sale_price` 기준으로 생성한다.
-  - 가격 변동이 있어도 주문 생성을 차단하지 않는다.
-  - 주문 생성 시 재고가 명백히 부족하면 409로 차단한다.
-  - `orders.payment_method_id`는 서버가 `payment_methods.code='KAKAOPAY'`를 조회해 채운다.
-  - `order_items.unit_price`와 `subtotal`은 주문 시점의 `books.sale_price` 기준이다.
-  - `orders.currency`와 `order_items.currency`는 `KRW` 단일 고정이다.
-  - `orders.order_no`는 서버가 생성하는 `UUID.randomUUID().toString()` 형식의 opaque unique string이다.
-  - `order_no`는 외부 입력을 받지 않는다.
-  - 주문 성공 시 선택된 cart_items만 삭제한다.
-  - 선택되지 않은 cart_items는 유지한다.
-  - 주문 실패 시 cart는 변경하지 않는다.
-
+    - 현재 라인의 주문 진입 경로는 cart 기반만 허용한다.
+    - direct buy는 구현하지 않는다.
+    - 주문 요청은 선택된 `cart_item_ids` 목록을 받는다.
+    - cart 전체 일괄 주문은 현재 라인에서 기본값으로 사용하지 않는다.
+    - `cart_item_ids`는 비어 있을 수 없다.
+    - 모든 `cart_item_ids`는 로그인 사용자의 cart 소속이어야 한다.
+    - `PLACED` 단계에서 재고 차감 금지
+    - 주문 금액은 서버 계산
+    - 주소 스냅샷은 서버가 채움
+    - 장바구니 snapshot과 현재 `sale_price`가 달라도, 주문은 현재 `sale_price` 기준으로 생성한다.
+    - 가격 변동이 있어도 주문 생성을 차단하지 않는다.
+    - 주문 생성 시 재고가 명백히 부족하면 409로 차단한다.
+    - `orders.payment_method_id`는 서버가 `payment_methods.code='KAKAOPAY'`를 조회해 채운다.
+    - `order_items.unit_price`와 `subtotal`은 주문 시점의 `books.sale_price` 기준이다.
+    - `orders.currency`와 `order_items.currency`는 `KRW` 단일 고정이다.
+    - `orders.order_no`는 서버가 생성하는 `UUID.randomUUID().toString()` 형식의 opaque unique string이다.
+    - `order_no`는 외부 입력을 받지 않는다.
+    - 주문 성공 시 선택된 cart_items만 삭제한다.
+    - 선택되지 않은 cart_items는 유지한다.
+    - 주문 실패 시 cart는 변경하지 않는다.
 - Verify
-  - `orders.pay_amount` 기대값 확인
-  - `order_items` snapshot 저장 확인
-  - `unit_price`가 `sale_price` 기준인지 확인
-  - `payment_method_id`가 KAKAOPAY로 채워졌는지 확인
-  - 생성된 `order_no`가 비어있지 않고 unique한지 확인
-  - 선택된 cart_items만 삭제되는지 확인
-  - `PLACED` 단계 ledger 없음 확인
+    - `orders.pay_amount` 기대값 확인
+    - `order_items` snapshot 저장 확인
+    - `unit_price`가 `sale_price` 기준인지 확인
+    - `payment_method_id`가 KAKAOPAY로 채워졌는지 확인
+    - 생성된 `order_no`가 비어있지 않고 unique한지 확인
+    - 선택된 cart_items만 삭제되는지 확인
+    - `PLACED` 단계 ledger 없음 확인
+    - 다른 사용자의 cart_item_id 포함 시 실패 확인
+    - 빈 cart_item_ids 실패 확인
+    - 재고 부족 시 409 확인
+    - 주문 실패 시 선택 cart_items가 삭제되지 않는지 확인
 
 ---
 
 ### S13 — KakaoPay ready
 
 - Related
-  - S12
-
+    - S12
 - Goal
-  - KakaoPay ready 요청과 Payment row 생성을 연결한다.
-
+    - KakaoPay ready 요청과 Payment row 생성을 연결한다.
 - Include
-  - ready 호출
-  - PG `tid` 확보
-  - `Payment(READY)` 생성 또는 재사용
-  - redirect url 반환
-  - 외부 실패 매핑
-
+    - ready 호출
+    - PG `tid` 확보
+    - `Payment(READY)` 생성 또는 재사용
+    - redirect url 반환
+    - 외부 실패 매핑
 - Exclude
-  - approve 처리
-  - 재고 차감
-  - webhook 처리
-
+    - approve 처리
+    - 재고 차감
+    - webhook 처리
 - Fixed Policy
-  - `payments.amount`는 항상 `orders.pay_amount`에서만 온다.
-  - ready 요청에서 amount를 클라이언트 입력으로 받지 않는다.
-  - PG 요청 금액도 서버가 `orders.pay_amount`로 결정한다.
-  - `/payments/ready`는 `Order.status=PLACED`인 주문에만 허용한다.
-  - 같은 주문에 `READY` payment가 이미 있으면 기존 READY row를 재사용한다.
-  - 최초 ready 성공 시 PG ready 응답 원문 전체를 `payments.raw_payload`에 저장한다.
-  - 기존 READY row 재사용 시 새 PG ready 호출 없이, 저장된 `raw_payload`에서 redirect url을 읽어 재응답한다.
-  - 새 Payment row 생성은 직전 결제 시도가 `FAILED`인 경우에만 허용한다.
-  - 해당 주문에 SUCCESS payment가 있으면 추가 ready는 금지한다.
-  - 해당 주문이 CANCELED면 ready는 금지한다.
-  - 외부 실패는 `PAYMENT_ERROR` 계열로 일관 처리한다.
-  - `payments.currency`는 `KRW` 단일 고정이다.
-
+    - `payments.amount`는 항상 `orders.pay_amount`에서만 온다.
+    - ready 요청에서 amount를 클라이언트 입력으로 받지 않는다.
+    - PG 요청 금액도 서버가 `orders.pay_amount`로 결정한다.
+    - `/payments/ready`는 `Order.status=PLACED`인 주문에만 허용한다.
+    - 최초 ready 성공 시 PG ready 응답 원문 전체를 `payments.raw_payload`에 저장한다.
+    - 기존 READY row 재사용 시 새 PG ready 호출 없이, 저장된 `raw_payload`에서 redirect url을 읽어 재응답한다.
+    - 해당 주문에 Payment row가 없으면 최초 `READY` payment row를 생성한다.
+    - 같은 주문에 `READY` payment가 이미 있으면 기존 `READY` row를 재사용한다.
+    - 직전 결제 시도가 `FAILED`인 경우에만 새 `READY` payment row를 다시 생성할 수 있다.
+    - 해당 주문에 SUCCESS payment가 있으면 추가 ready는 금지한다.
+    - 해당 주문이 CANCELED면 ready는 금지한다.
+    - 외부 실패는 `PAYMENT_ERROR` 계열로 일관 처리한다.
+    - `payments.currency`는 `KRW` 단일 고정이다.
 - Verify
-  - `payments.transaction_id` 저장 확인
-  - `payments.amount == orders.pay_amount` 확인
-  - 최초 ready 성공 시 raw_payload 저장 확인
-  - READY 재호출 시 같은 READY row 재사용 확인
-  - READY 재호출 시 저장된 raw_payload 기반 redirect url 재응답 확인
-  - 실패 후 재호출 시 새 Payment row 생성 확인
-  - ready 실패 1회 에러 매핑 확인
+    - `payments.transaction_id` 저장 확인
+    - `payments.amount == orders.pay_amount` 확인
+    - 최초 ready 성공 시 raw_payload 저장 확인
+    - READY 재호출 시 같은 READY row 재사용 확인
+    - READY 재호출 시 저장된 raw_payload 기반 redirect url 재응답 확인
+    - 실패 후 재호출 시 새 Payment row 생성 확인
+    - ready 실패 1회 에러 매핑 확인
 
 ---
 
 ### S14 — KakaoPay approve + Inventory 차감
 
 - Related
-  - S12
-  - S13
-
+    - S12
+    - S13
 - Goal
-  - approve 성공 시 결제 성공 / 주문 상태 전이 / 재고 차감을 하나의 트랜잭션으로 묶는다.
-
+    - approve 성공 시 결제 성공 / 주문 상태 전이 / 재고 차감을 하나의 트랜잭션으로 묶는다.
 - Include
-  - approve 성공 처리
-  - `Payment.status=SUCCESS`
-  - `Order.status=PAID`
-  - `InventoryLedger(ORDER, -qty)` 기록
-  - 중복 approve 안전 처리
-
+    - approve 성공 처리
+    - `Payment.status=SUCCESS`
+    - `Order.status=PAID`
+    - `InventoryLedger(ORDER, -qty)` 기록
+    - 중복 approve 안전 처리
+    - `books.stock_qty` 차감
+    - approve 시점 재고 부족 검증
 - Exclude
-  - refund 처리
-  - shipment 생성
-  - admin 후처리
-
+    - refund 처리
+    - shipment 생성
+    - admin 후처리
 - Fixed Policy
-  - `SUCCESS + PAID + ORDER ledger`는 한 트랜잭션에서 함께 처리한다
-  - 부분 성공 금지
-  - 하나라도 실패하면 전체 롤백
-  - approve는 settlement path의 한 진입점이다
-  - 이미 settled된 거래에 대한 중복 approve는 추가 반영 없이 안전하게 처리한다
-
+    - `SUCCESS + PAID + ORDER ledger`는 한 트랜잭션에서 함께 처리한다
+    - 부분 성공 금지
+    - 하나라도 실패하면 전체 롤백
+    - approve는 settlement path의 한 진입점이다
+    - 이미 settled된 거래에 대한 중복 approve는 추가 반영 없이 안전하게 처리한다
+    - approve 시점에도 재고를 다시 확인한다.
+    - approve 시점 재고가 부족하면 `SUCCESS / PAID / ORDER ledger / stock_qty 차감`을 모두 수행하지 않는다.
+    - `books.stock_qty`와 `InventoryLedger(ORDER, -qty)`는 같은 트랜잭션에서 함께 반영한다.
+    - stock_qty는 음수가 될 수 없다.
 - Verify
-  - approve 성공 후 `SUCCESS + PAID + ORDER ledger` 동시 확인
-  - 중복 approve 1회 시 데이터 불변 확인
+    - approve 성공 후 `SUCCESS + PAID + ORDER ledger` 동시 확인
+    - 중복 approve 1회 시 데이터 불변 확인
+    - approve 성공 후 books.stock_qty 감소 확인
+    - approve 시점 재고 부족 시 SUCCESS/PAID/ledger/stock 변화 없음 확인
 
 ---
 
 ### S15 — Webhook 수신
 
 - Related
-  - S13
-  - S14
-
+    - S13
+    - S14
 - Goal
-  - PG webhook을 수신하고 raw payload 저장 및 txid 기준 settlement 연결을 고정한다.
-
+    - PG webhook을 수신하고 raw payload 저장 및 txid 기준 settlement 연결을 고정한다.
 - Include
-  - webhook endpoint
-  - `raw_payload` 저장
-  - txid 기준 식별
-  - 필요 시 same settlement path 호출
-  - approve보다 먼저/나중에 와도 처리 가능
-
+    - webhook endpoint
+    - `raw_payload` 저장
+    - txid 기준 식별
+    - 필요 시 same settlement path 호출
+    - approve보다 먼저/나중에 와도 처리 가능
 - Exclude
-  - webhook만으로 별도 화면 진실 판단
-  - shipment / admin 후처리
-
+    - webhook만으로 별도 화면 진실 판단
+    - shipment / admin 후처리
 - Fixed Policy
-  - 진실(SoT)은 DB `Payment.status`
-  - webhook endpoint는 public이다
-  - 현재 라인에서는 provider 서명 검증을 구현하지 않는다
-  - webhook은 raw payload를 저장한다
-  - webhook은 필요 시 approve와 동일한 settlement path로 합류할 수 있다
-  - 먼저 도착한 이벤트가 settlement를 완료할 수 있다
-  - 나중 이벤트는 txid 기준 멱등 처리한다
-
+    - 진실(SoT)은 DB `Payment.status`
+    - webhook endpoint는 public이다
+    - 현재 라인에서는 provider 서명 검증을 구현하지 않는다
+    - webhook은 raw payload를 저장한다
+    
+    - webhook raw payload는 ready redirect 재응답에 필요한 `payments.raw_payload`를 깨뜨리면 안 된다.
+    - 현재 schema에 webhook 전용 저장 컬럼/테이블이 없으면, `payments.raw_payload` 덮어쓰기는 하지 않는다.
+    - 알 수 없는 txid의 webhook은 settlement를 수행하지 않고 `NOT_FOUND` 또는 `PAYMENT_ERROR`로 종료한다.
+    - webhook payload 저장 방식이 schema와 충돌하면 코드 출력 전에 Decision Checkpoint로 올린다.
+    - webhook은 필요 시 approve와 동일한 settlement path로 합류할 수 있다
+    - 먼저 도착한 이벤트가 settlement를 완료할 수 있다
+    - 나중 이벤트는 txid 기준 멱등 처리한다
 - Verify
-  - webhook 수신 후 payload 저장 확인
-  - webhook 선도착 / approve 후도착 각각 중복 반영 없음 확인
+    - webhook 수신 후 payload 저장 확인
+    - webhook 선도착 / approve 후도착 각각 중복 반영 없음 확인
 
 ---
 
 ### S16 — 멱등성 고정
 
 - Related
-  - S13
-  - S14
-  - S15
-
+    - S13
+    - S14
+    - S15
 - Goal
-  - approve / webhook 중복 호출에도 상태 / 금액 / 재고가 한 번만 반영되도록 고정한다.
-
+    - approve / webhook 중복 호출에도 상태 / 금액 / 재고가 한 번만 반영되도록 고정한다.
 - Include
-  - `transaction_id UNIQUE` 활용
-  - 중복 approve 방어
-  - 중복 webhook 방어
-  - txid 충돌 검증
-  - 중복 요청 응답 정책 고정
-
+    - `transaction_id UNIQUE` 활용
+    - 중복 approve 방어
+    - 중복 webhook 방어
+    - txid 충돌 검증
+    - 중복 요청 응답 정책 고정
 - Exclude
-  - 새로운 결제 플로우 추가
-  - retry UI 확장
-
+    - 새로운 결제 플로우 추가
+    - retry UI 확장
 - Fixed Policy
-  - 정확히 같은 거래의 중복 성공 요청은 현재 settled result를 반환하고 추가 반영하지 않는다
-  - 충돌하는 txid 재사용은 `IDEMPOTENCY_CONFLICT` 또는 `CONFLICT`
-  - 상태 / 금액 / ledger 재반영 금지
-
+    - 정확히 같은 거래의 중복 성공 요청은 현재 settled result를 반환하고 추가 반영하지 않는다
+    - 충돌하는 txid 재사용은 `IDEMPOTENCY_CONFLICT` 또는 `CONFLICT`
+    - 상태 / 금액 / ledger 재반영 금지
 - Verify
-  - 동일 txid 2회 요청 시 데이터 불변 확인
-  - 충돌 txid 1회 실패 확인
+    - 동일 txid 2회 요청 시 데이터 불변 확인
+    - 충돌 txid 1회 실패 확인
 
 ---
 
 ### S17 — 결제 플로우 회귀
 
 - Related
-  - S12
-  - S13
-  - S14
-  - S15
-  - S16
-
+    - S12
+    - S13
+    - S14
+    - S15
+    - S16
 - Goal
-  - 주문부터 결제 완료까지 핵심 흐름을 시나리오 단위로 다시 닫는다.
-
+    - 주문부터 결제 완료까지 핵심 흐름을 시나리오 단위로 다시 닫는다.
 - Include
-  - 가입 / 로그인 / 카트 / 주문 / ready / approve / webhook happy path
-  - 실패 시나리오 1개
-  - 에러 응답 포맷 일관성 확인
-
+    - 가입 / 로그인 / 카트 / 주문 / ready / approve / webhook happy path
+    - 실패 시나리오 1개
+    - 에러 응답 포맷 일관성 확인
 - Exclude
-  - refund
-  - shipment
-  - admin
-
+    - refund
+    - shipment
+    - admin
 - Fixed Policy
-  - 성공 1 / 실패 1 시나리오로 고정한다.
-  - 이 슬라이스는 기능 확장이 아니라 회귀 검증 슬라이스다.
-
+    - 성공 1 / 실패 1 시나리오로 고정한다.
+    - 이 슬라이스는 기능 확장이 아니라 회귀 검증 슬라이스다.
 - Verify
-  - 성공 시나리오 1개 재현
-  - 실패 시나리오 1개 재현
+    - 성공 시나리오 1개 재현
+    - 실패 시나리오 1개 재현
 
 ---
 
 ### S18 — Refund 골격
 
 - Related
-  - S14
-  - S16
-
+    - S14
+    - S16
 - Goal
-  - 환불 요청 생성의 최소 골격을 만든다.
-
+    - 환불 요청 생성의 최소 골격을 만든다.
 - Include
-  - `refunds` / `refund_items` 저장
-  - `REQUESTED` 상태 생성
-  - payment 연결
-  - 부분 환불 구조 유지
-  - reason 입력
-
+    - `refunds` / `refund_items` 저장
+    - `REQUESTED` 상태 생성
+    - payment 연결
+    - 부분 환불 구조 유지
+    - reason 입력
 - Exclude
-  - 환불 확정
-  - shipment 연계
-  - post-shipment return 처리
-
+    - 환불 확정
+    - shipment 연계
+    - post-shipment return 처리
 - Fixed Policy
-  - 환불은 `Payment.status=SUCCESS` 건에만 생성 가능하다.
-  - 환불 요청 시 client가 `reason`을 필수 입력한다.
-  - `reason`은 blank 금지다.
-  - 현재 라인에서는 reason code enum을 만들지 않는다.
-  - `refund_items.amount`는 클라이언트 입력을 받지 않는다.
-  - 환불 금액 계산 기준은 주문 시점 `order_items.unit_price`다.
-
+    - 환불은 `Payment.status=SUCCESS` 건에만 생성 가능하다.
+    - 환불 요청 시 client가 `reason`을 필수 입력한다.
+    - `reason`은 blank 금지다.
+    - 현재 라인에서는 reason code enum을 만들지 않는다.
+    - `refund_items.amount`는 클라이언트 입력을 받지 않는다.
+    - 환불 금액 계산 기준은 주문 시점 `order_items.unit_price`다.
+    - 환불 요청은 `order_item_id + quantity` 목록을 받는다.
+    - 모든 refund item은 해당 payment의 주문에 속한 order_item이어야 한다.
+    - refund quantity는 1 이상이어야 한다.
 - Verify
-  - SUCCESS payment 환불 요청 성공
-  - READY / FAILED payment 환불 요청 차단
-  - blank reason 실패 확인
+    - SUCCESS payment 환불 요청 성공
+    - READY / FAILED payment 환불 요청 차단
+    - blank reason 실패 확인
 
 ---
 
 ### S19 — Refund 검증
 
 - Related
-  - S18
-
+    - S18
 - Goal
-  - 부분 / 전액 / 초과 환불 검증 규칙을 서버에서 고정한다.
-
+    - 부분 / 전액 / 초과 환불 검증 규칙을 서버에서 고정한다.
 - Include
-  - qty > 0 검증
-  - `refund.amount == sum(refund_items.amount)` 검증
-  - 누적 환불 qty 검증
-  - 누적 환불 금액 검증
-  - 초과 환불 차단
-
+    - qty > 0 검증
+    - `refund.amount == sum(refund_items.amount)` 검증
+    - 누적 환불 qty 검증
+    - 누적 환불 금액 검증
+    - 초과 환불 차단
 - Exclude
-  - 환불 확정
-  - shipment 상태 연동
-  - post-shipment return 처리
-
+    - 환불 확정
+    - shipment 상태 연동
+    - post-shipment return 처리
 - Fixed Policy
-  - 금액은 서버 계산
-  - 초과 환불은 명시적 충돌 처리
-  - 부분 환불과 전액 환불 모두 같은 검증 규칙을 따른다
-
+    - 금액은 서버 계산
+    - 초과 환불은 명시적 충돌 처리
+    - 부분 환불과 전액 환불 모두 같은 검증 규칙을 따른다
+    - 누적 환불 qty/amount 계산에는 `REQUESTED`, `PROCESSING`, `COMPLETED` 환불을 포함한다.
+    - `FAILED` 환불은 누적 환불 계산에서 제외한다.
 - Verify
-  - 부분 환불 성공 1회
-  - 전액 환불 성공 1회
-  - 초과 환불 실패 1회
+    - 부분 환불 성공 1회
+    - 전액 환불 성공 1회
+    - 초과 환불 실패 1회
 
 ---
 
 ### S20 — Refund 확정
 
 - Related
-  - S18
-  - S19
-
+    - S18
+    - S19
 - Goal
-  - 환불 상태 전이와 inventory ledger 복구를 함께 닫는다.
-
+    - 환불 상태 전이와 inventory ledger 복구를 함께 닫는다.
 - Include
-  - `REQUESTED → PROCESSING → COMPLETED/FAILED`
-  - `processed_at` 저장
-  - 환불 완료 시 ledger 기록
-  - 전액 환불 시 payment canceled 처리
-  - 중복 확정 안전 처리
-
+    - `REQUESTED → PROCESSING → COMPLETED/FAILED`
+    - `processed_at` 저장
+    - 환불 완료 시 ledger 기록
+    - 전액 환불 시 payment canceled 처리
+    - 중복 확정 안전 처리
 - Exclude
-  - shipment 기반 분기
-  - `RETURN` reason 사용
-  - admin 운영 기능 확장
-
+    - shipment 기반 분기
+    - `RETURN` reason 사용
+    - admin 운영 기능 확장
 - Fixed Policy
-  - 현재 라인에서는 shipment가 없으므로 환불 재고 복구는 `VOID`만 사용한다
-  - `RETURN`은 현재 라인에서 사용하지 않는다
-  - 전액 환불 완료 시에만 `Payment.status=CANCELED`
-  - 환불 확정과 ledger 복구는 분리하지 않는다
-
+    - 현재 라인에서는 shipment가 없으므로 환불 재고 복구는 `VOID`만 사용한다
+    - `RETURN`은 현재 라인에서 사용하지 않는다
+    - 전액 환불 완료 시에만 `Payment.status=CANCELED`
+    - 환불 확정과 ledger 복구는 분리하지 않는다
+    - 환불 완료 후에도 `Order.status=PAID`는 유지한다.
+    - 결제 성공 후 취소/환불은 Order를 CANCELED로 되돌리지 않는다.
+    - 환불 FAILED 시 ledger와 Payment 상태는 변경하지 않는다.
 - Verify
-  - COMPLETED 후 `VOID` ledger 기록 확인
-  - 전액 환불 시 Payment CANCELED 확인
-  - 중복 확정 시 데이터 불변 확인
+    - COMPLETED 후 `VOID` ledger 기록 확인
+    - 전액 환불 시 Payment CANCELED 확인
+    - 중복 확정 시 데이터 불변 확인
 
 ---
 
 ### S21 — 결제 후 취소 정책
 
 - Related
-  - S13
-  - S14
-  - S18
-  - S19
-  - S20
-
+    - S13
+    - S14
+    - S18
+    - S19
+    - S20
 - Goal
-  - 결제 전 취소와 결제 후 무효화 / 환불의 용어와 상태 전이를 고정한다.
-
+    - 결제 전 취소와 결제 후 무효화 / 환불의 용어와 상태 전이를 고정한다.
 - Include
-  - 결제 전 취소 처리
-  - READY payment가 있는 상태의 선결제 취소 처리
-  - 결제 후 취소는 Refund 흐름으로 연결
-  - 잘못된 전이 차단
-
+    - 결제 전 취소 처리
+    - READY payment가 있는 상태의 선결제 취소 처리
+    - 결제 후 취소는 Refund 흐름으로 연결
+    - 잘못된 전이 차단
 - Exclude
-  - shipment 상태 연동 확장
-  - post-shipment return 처리
-  - admin 환불 운영 UI
-
+    - shipment 상태 연동 확장
+    - post-shipment return 처리
+    - admin 환불 운영 UI
 - Fixed Policy
-  - `CANCELED`는 결제 전 취소 전용
-  - 결제 성공 후 취소는 `Order.status=PAID` 유지
-  - 결제 전 취소에는 재고 변화 없음
-  - READY payment가 있는 상태에서 결제 전 취소하면 해당 READY payment는 `FAILED`로 종료한다
-  - 결제 전 취소 후 동일 txid의 늦은 approve/webhook는 settlement를 수행하지 않는다
-  - 결제 후 무효화는 `VOID(+qty)`로만 남긴다
-
+    - `CANCELED`는 결제 전 취소 전용
+    - 결제 성공 후 취소는 `Order.status=PAID` 유지
+    - 결제 전 취소에는 재고 변화 없음
+    - READY payment가 있는 상태에서 결제 전 취소하면 해당 READY payment는 `FAILED`로 종료한다
+    - 결제 전 취소 후 동일 txid의 늦은 approve/webhook는 settlement를 수행하지 않는다
+    - 결제 후 무효화는 `VOID(+qty)`로만 남긴다
 - Verify
-  - 결제 전 취소 1회: `PLACED → CANCELED`, ledger 변화 없음
-  - READY payment 동반 취소 시 READY → FAILED 확인
-  - 결제 후 무효화 1회: `PAID 유지 + Refund + VOID ledger` 확인
+    - 결제 전 취소 1회: `PLACED → CANCELED`, ledger 변화 없음
+    - READY payment 동반 취소 시 READY → FAILED 확인
+    - 결제 후 무효화 1회: `PAID 유지 + Refund + VOID ledger` 확인
 
 ---
 
 ### S22 — 동시성 재현
 
 - Related
-  - S14
-  - S16
-
+    - S14
+    - S16
 - Goal
-  - 재고 차감 구간의 동시성 문제를 반복 재현 가능한 형태로 만든다.
-
+    - 재고 차감 구간의 동시성 문제를 반복 재현 가능한 형태로 만든다.
 - Include
-  - 동시 요청 테스트 코드
-  - 동일 초기 데이터 재현
-  - 반복 실행 가능 구조
-
+    - 동시 요청 테스트 코드
+    - 동일 초기 데이터 재현
+    - 반복 실행 가능 구조
 - Exclude
-  - 해결 전략 적용
-  - 락 / 분산락 고도화
-
+    - 해결 전략 적용
+    - 락 / 분산락 고도화
 - Fixed Policy
-  - 재현 구간은 결제 SUCCESS 처리의 재고 차감 구간으로 정의한다.
-  - 테스트는 반복 실행 가능해야 한다.
-  - 테스트 fixture는 runtime bulk CSV dataset에 의존하지 않는다.
-
+    - 재현 구간은 결제 SUCCESS 처리의 재고 차감 구간으로 정의한다.
+    - 테스트는 반복 실행 가능해야 한다.
+    - 테스트 fixture는 runtime bulk CSV dataset에 의존하지 않는다.
 - Verify
-  - 5회 반복 재현 가능
+    - 5회 반복 재현 가능
 
 ---
 
 ### S23 — 동시성 해결
 
 - Related
-  - S22
-
+    - S22
 - Goal
-  - 선택한 동시성 전략으로 초과판매 / 음수 재고를 막는다.
-
+    - 선택한 동시성 전략으로 초과판매 / 음수 재고를 막는다.
 - Include
-  - 동시성 해결 전략 1개 적용
-  - 음수 재고 방지
-  - 초과판매 방지
-  - 테스트 통과
-
+    - 동시성 해결 전략 1개 적용
+    - 음수 재고 방지
+    - 초과판매 방지
+    - 테스트 통과
 - Exclude
-  - 여러 전략 동시 비교 구현
-  - 과도한 성능 최적화
-
+    - 여러 전략 동시 비교 구현
+    - 과도한 성능 최적화
 - Fixed Policy
-  - 기본 추천안은 비관락이다.
-  - 락 범위는 결제 성공 처리의 재고 차감 구간으로 제한한다.
-  - 왜 이 전략을 택했는지 설명 가능해야 한다.
-
+    - 기본 추천안은 비관락이다.
+    - 락 범위는 결제 성공 처리의 재고 차감 구간으로 제한한다.
+    - 왜 이 전략을 택했는지 설명 가능해야 한다.
 - Verify
-  - 동시성 테스트 5회 연속 통과
+    - 동시성 테스트 5회 연속 통과
 
 ---
 
 ### S24 — CI 최소
 
 - Related
-  - 없음
-
+    - 없음
 - Goal
-  - build / test 자동 검증 파이프라인의 최소 형태를 닫는다.
-
+    - build / test 자동 검증 파이프라인의 최소 형태를 닫는다.
 - Include
-  - GitHub Actions build
-  - 최소 test 실행
-  - 실패 로그 가시성
-
+    - GitHub Actions build
+    - 최소 test 실행
+    - 실패 로그 가시성
 - Exclude
-  - CD
-  - 복잡한 matrix build
-
+    - CD
+    - 복잡한 matrix build
 - Fixed Policy
-  - current line에서 CI는 필수다.
-  - 실패 시 원인 로그를 바로 볼 수 있어야 한다.
-
+    - current line에서 CI는 필수다.
+    - 실패 시 원인 로그를 바로 볼 수 있어야 한다.
+    - CI는 real secret을 사용하지 않는다.
+    - CI에서는 test profile / dummy JWT secret / dummy OAuth client 값을 사용한다.
+    - DB 검증은 기존 테스트 방식(Testcontainers 또는 CI service mysql) 중 하나로 고정한다.
+    - CI에서 외부 PG/KakaoPay 실연동은 수행하지 않는다.
 - Verify
-  - CI 성공 1회
-  - 실패 로그 확인 1회
+    - CI 성공 1회
+    - 실패 로그 확인 1회
+    - CI에서 dummy env로 context load 성공 확인
 
 ---
 
 ### S25 — AWS 인프라
 
 - Related
-  - 없음
-
+    - 없음
 - Goal
-  - EC2 / RDS 기반 최소 인프라를 준비한다.
-
+    - EC2 / RDS 기반 최소 인프라를 준비한다.
 - Include
-  - EC2 생성
-  - RDS 생성
-  - 보안그룹 설정
-  - EC2 → RDS 연결
-  - 환경변수 기반 접속정보 분리
-
+    - EC2 생성
+    - RDS 생성
+    - 보안그룹 설정
+    - EC2 → RDS 연결
+    - 환경변수 기반 접속정보 분리
 - Exclude
-  - CD
-  - HTTPS / 도메인
-  - 관측 고도화
-
+    - CD
+    - HTTPS / 도메인
+    - 관측 고도화
 - Fixed Policy
-  - 인프라는 최소 범위만 다룬다.
-  - EC2 + RDS 연결 증명이 핵심이다.
-
+    - 인프라는 최소 범위만 다룬다.
+    - EC2 + RDS 연결 증명이 핵심이다.
 - Verify
-  - EC2에서 RDS 접속 성공 1회
+    - EC2에서 RDS 접속 성공 1회
 
 ---
 
 ### S26 — 배포 v0.1
 
 - Related
-  - S09
-  - S25
-
+    - S09
+    - S25
 - Goal
-  - 배포 환경에서 앱이 기동되고 핵심 흐름 최소 1개가 재현되는 상태를 만든다.
-
+    - 배포 환경에서 앱이 기동되고 핵심 흐름 최소 1개가 재현되는 상태를 만든다.
 - Include
-  - EC2에서 앱 기동
-  - RDS 연결
-  - 외부 API 접근 가능
-  - 배포 환경에서 핵심 시나리오 1회
-  - 필요 시 demo 배포 환경에서 bootstrap importer 명시적 1회 실행
-
+    - EC2에서 앱 기동
+    - RDS 연결
+    - 외부 API 접근 가능
+    - 배포 환경에서 핵심 시나리오 1회
+    - 필요 시 demo 배포 환경에서 bootstrap importer 명시적 1회 실행
 - Exclude
-  - CD
-  - HTTPS / 도메인
-  - 관측 루틴 고도화
-
+    - CD
+    - HTTPS / 도메인
+    - 관측 루틴 고도화
 - Fixed Policy
-  - 배포 목표는 “동작 증명”이다.
-  - production-hardening 과투자 금지
-  - demo 배포 환경에서도 의미 있는 catalog 검증이 가능해야 한다.
-  - bootstrap importer는 상시 동작이 아니라 명시적 1회 실행만 허용한다.
-
+    - 배포 목표는 “동작 증명”이다.
+    - production-hardening 과투자 금지
+    - demo 배포 환경에서도 의미 있는 catalog 검증이 가능해야 한다.
+    - bootstrap importer는 상시 동작이 아니라 명시적 1회 실행만 허용한다.
 - Verify
-  - 배포 주소에서 health 200
-  - 배포 환경에서 핵심 시나리오 1회 성공
-  - 필요 시 bootstrap 1회 실행 후 catalog paging/search 확인 가능
+    - 배포 주소에서 health 200
+    - 배포 환경에서 핵심 시나리오 1회 성공
+    - 필요 시 bootstrap 1회 실행 후 catalog paging/search 확인 가능
 
 ---
 
 ### S27 — docker-compose 최소 재현
 
 - Related
-  - 없음
-
+    - 없음
 - Goal
-  - 새 환경에서 최소한의 로컬 재현 경로를 고정한다.
-
+    - 새 환경에서 최소한의 로컬 재현 경로를 고정한다.
 - Include
-  - `app + mysql` compose
-  - clone → compose up → app 실행 흐름 정리
-  - 외부 의존 폴백 / 스킵 정책 명시
-
+    - `app + mysql` compose
+    - clone → compose up → app 실행 흐름 정리
+    - 외부 의존 폴백 / 스킵 정책 명시
 - Exclude
-  - 운영 전체 재현
-  - 외부 서비스 완전 에뮬레이션
-
+    - 운영 전체 재현
+    - 외부 서비스 완전 에뮬레이션
 - Fixed Policy
-  - Docker 목적은 최소 실행 재현이다.
-  - 운영 전체 재현을 목표로 하지 않는다.
-
+    - Docker 목적은 최소 실행 재현이다.
+    - 운영 전체 재현을 목표로 하지 않는다.
 - Verify
-  - 새 환경에서 1회 재현 가능
+    - 새 환경에서 1회 재현 가능
 
 ---
 
 ### S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
 
 - Related
-  - S25
-  - S26
-
+    - S25
+    - S26
 - Goal
-  - local / dev / prod 분리와 기본 로그 정책, 그리고 최소 모니터링 기준을 고정한다.
-
+    - local / dev / prod 분리와 기본 로그 정책, 그리고 최소 모니터링 기준을 고정한다.
 - Include
-  - 프로필 분리
-  - 시크릿 하드코딩 금지
-  - 민감정보 로그 노출 금지
-  - 결제 / 웹훅 / 환불 / 동시성 핵심 로그 추적 가능
-  - Spring Boot Actuator 도입
-  - `/actuator/health`, `/actuator/info`, `/actuator/metrics` 최소 확인 가능
-  - 핵심 거래 흐름용 counter/timer 2~5개
-
+    - 프로필 분리
+    - 시크릿 하드코딩 금지
+    - 민감정보 로그 노출 금지
+    - 결제 / 웹훅 / 환불 / 동시성 핵심 로그 추적 가능
+    - Spring Boot Actuator 도입
+    - `/actuator/health`, `/actuator/info`, `/actuator/metrics` 최소 확인 가능
+    - 핵심 거래 흐름용 counter/timer 2~5개
 - Exclude
-  - Prometheus / Grafana / ELK / OpenSearch
-  - APM / distributed tracing / alerting / dashboard
-  - 고급 보안 설정
-
+    - Prometheus / Grafana / ELK / OpenSearch
+    - APM / distributed tracing / alerting / dashboard
+    - 고급 보안 설정
 - Fixed Policy
-  - public health endpoint 는 계속 `/api/health` 를 사용한다.
-  - `/actuator/**` 는 public endpoint 로 열지 않는다.
-  - 최소 모니터링은 local/dev 또는 제한된 내부 노출 전제로만 사용한다.
-  - 메트릭 대상은 결제 / 웹훅 / 환불 / 동시성 같은 핵심 거래 흐름으로 제한한다.
-  - 프레임워크 debug 로그는 상시 기본값으로 켜두지 않는다.
-
+    - public health endpoint 는 계속 `/api/health` 를 사용한다.
+    - `/actuator/**` 는 public endpoint 로 열지 않는다.
+    - `/actuator/**` 확인은 local/dev 또는 인증/내부 접근 가능한 환경에서만 수행한다.
+    - 최소 모니터링은 local/dev 또는 제한된 내부 노출 전제로만 사용한다.
+    - 메트릭 대상은 결제 / 웹훅 / 환불 / 동시성 같은 핵심 거래 흐름으로 제한한다.
+    - 프레임워크 debug 로그는 상시 기본값으로 켜두지 않는다.
 - Verify
-  - 프로필 분리 확인 1회
-  - 로그 민감정보 노출 없음 확인
-  - `/actuator/health` / `/actuator/info` / `/actuator/metrics` 확인 1회
-  - 핵심 메트릭 1~2개 증가 확인 1회
+    - 프로필 분리 확인 1회
+    - 로그 민감정보 노출 없음 확인
+    - local/dev 또는 내부 접근 조건에서 `/actuator/health`, `/actuator/info`, `/actuator/metrics` 확인 1회
+    - 외부 public 접근에서 `/actuator/**`가 열려 있지 않은지 확인 1회
+    - 핵심 메트릭 1~2개 증가 확인 1회
 
 ---
 
 ### S29 — README
 
 - Related
-  - S09
-  - S26
-  - S27
-  - S28
-
+    - S09
+    - S26
+    - S27
+    - S28
 - Goal
-  - 프로젝트 실행 / 정책 / 검증 포인트를 README 하나에 정리한다.
-
+    - 프로젝트 실행 / 정책 / 검증 포인트를 README 하나에 정리한다.
 - Include
-  - 실행 방법
-  - 핵심 정책
-  - 트레이드오프 / 리스크
-  - 검증 포인트
-  - Core / Post-Core / Reserved 범위 설명
-  - Catalog data provision policy 설명
-  - 로그 / 최소 모니터링 정책과 actuator 확인 방법
-
+    - 실행 방법
+    - 핵심 정책
+    - 트레이드오프 / 리스크
+    - 검증 포인트
+    - Core / Post-Core / Reserved 범위 설명
+    - Catalog data provision policy 설명
+    - 로그 / 최소 모니터링 정책과 actuator 확인 방법
 - Exclude
-  - 초안 API spec 재사용
-  - 장황한 설계 원문 복붙
-
+    - 초안 API spec 재사용
+    - 장황한 설계 원문 복붙
 - Fixed Policy
-  - README는 포장 문서가 아니라 실행 / 방어 문서다.
-  - 현재 active scope 기준으로만 작성한다.
-  - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
-  - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
-
+    - README는 포장 문서가 아니라 실행 / 방어 문서다.
+    - 현재 active scope 기준으로만 작성한다.
+    - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
+    - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
 - Verify
-  - README만 보고 최소 실행 가능
-  - Catalog data bootstrap 경로 / 방법 이해 가능
-  - README만 보고 health / logging / metrics 확인 방법을 이해할 수 있어야 한다.
+    - README만 보고 최소 실행 가능
+    - Catalog data bootstrap 경로 / 방법 이해 가능
+    - README만 보고 health / logging / metrics 확인 방법을 이해할 수 있어야 한다.
 
 ---
 
 ### S30 — Final Freeze
 
 - Related
-  - S24
-  - S26
-  - S28
-  - S29
-
+    - S24
+    - S26
+    - S28
+    - S29
 - Goal
-  - 현재 구현 라인을 최종 점검하고 범위를 고정한다.
-
+    - 현재 구현 라인을 최종 점검하고 범위를 고정한다.
 - Include
-  - 최종 배포 확인
-  - 민감정보 노출 점검
-  - 문서 / 코드 범위 일치 확인
-  - Core Implementation Line 동결
-
+    - 최종 배포 확인
+    - 민감정보 노출 점검
+    - 문서 / 코드 범위 일치 확인
+    - Core Implementation Line 동결
 - Exclude
-  - 새 기능 추가
-  - 미세 polish 반복
-
+    - 새 기능 추가
+    - 미세 polish 반복
 - Fixed Policy
-  - S30 이후 Core Line 범위는 더 넓히지 않는다.
-  - 이후 변경은 Post-Core 또는 Reserved 재편 여부를 먼저 판단한다.
-
+    - S30 이후 Core Line 범위는 더 넓히지 않는다.
+    - 이후 변경은 Post-Core 또는 Reserved 재편 여부를 먼저 판단한다.
 - Verify
-  - health 200
-  - 키 / 토큰 노출 0
-  - 범위 혼선 없음
+    - health 200
+    - 키 / 토큰 노출 0
+    - 범위 혼선 없음
 
 ---
 
@@ -1105,121 +1040,100 @@
 ### S31 — 동시성 안정화
 
 - Related
-  - S22
-  - S23
-
+    - S22
+    - S23
 - Goal
-  - 동시성 테스트의 flaky 요소를 줄이고 반복 안정성을 높인다.
-
+    - 동시성 테스트의 flaky 요소를 줄이고 반복 안정성을 높인다.
 - Include
-  - 반복 실행 안정화
-  - 경합 / 타임아웃 추적 로그
-  - 원인 확인 가능성 확보
-
+    - 반복 실행 안정화
+    - 경합 / 타임아웃 추적 로그
+    - 원인 확인 가능성 확보
 - Exclude
-  - 새로운 도메인 기능
-  - 성능 최적화 욕심
-
+    - 새로운 도메인 기능
+    - 성능 최적화 욕심
 - Fixed Policy
-  - 이 슬라이스는 기능 추가가 아니라 안정화 슬라이스다.
-
+    - 이 슬라이스는 기능 추가가 아니라 안정화 슬라이스다.
 - Verify
-  - 동시성 테스트 5회 이상 안정 통과
+    - 동시성 테스트 5회 이상 안정 통과
 
 ---
 
 ### S32 — Shipment 최소
 
 - Related
-  - S14
-  - S21
-
+    - S14
+    - S21
 - Goal
-  - 주문당 shipment 1건 생성과 최소 배송 상태 조회만 붙인다.
-
+    - 주문당 shipment 1건 생성과 최소 배송 상태 조회만 붙인다.
 - Include
-  - shipment 생성
-  - 주문당 1건
-  - `carrier / tracking_no` 필수
-  - 최소 조회
-  - 최소 상태 관리
-
+    - shipment 생성
+    - 주문당 1건
+    - `carrier / tracking_no` 필수
+    - 최소 조회
+    - 최소 상태 관리
 - Exclude
-  - 환불 / return 물류 연계
-  - shipment 상태전이 강화
-  - 운영 UI 확장
-
+    - 환불 / return 물류 연계
+    - shipment 상태전이 강화
+    - 운영 UI 확장
 - Fixed Policy
-  - `Order.status=PAID`인 주문만 shipment 생성 가능
-  - 동일 주문 2건 생성 금지
-  - 상태는 `READY / SHIPPED / DELIVERED / RETURNED` 테이블을 쓰되, 현재 슬라이스에서는 최소 흐름만 다룬다
-  - `RETURN` inventory reason과 자동 연동하지 않는다
-
+    - `Order.status=PAID`인 주문만 shipment 생성 가능
+    - 동일 주문 2건 생성 금지
+    - 상태는 `READY / SHIPPED / DELIVERED / RETURNED` 테이블을 쓰되, 현재 슬라이스에서는 최소 흐름만 다룬다
+    - `RETURN` inventory reason과 자동 연동하지 않는다
 - Verify
-  - shipment 생성 1회
-  - 동일 주문 2건 생성 차단 1회
-  - 최소 조회 1회
+    - shipment 생성 1회
+    - 동일 주문 2건 생성 차단 1회
+    - 최소 조회 1회
 
 ---
 
 ### S33 — Admin 조회 최소
 
 - Related
-  - S03
-  - S14
-  - S18
-  - S20
-  - S32
-
+    - S03
+    - S14
+    - S18
+    - S20
+    - S32
 - Goal
-  - 최소한의 관리자 조회 기능만 붙인다.
-
+    - 최소한의 관리자 조회 기능만 붙인다.
 - Include
-  - Admin 주문 조회
-  - Admin 결제 조회
-  - Admin 환불 조회 또는 동등 최소 세트
-  - 권한 차단
-
+    - Admin 주문 조회
+    - Admin 결제 조회
+    - Admin 환불 조회 또는 동등 최소 세트
+    - 권한 차단
 - Exclude
-  - Admin 운영 변경 기능
-  - AdminLog
-  - 광범위한 백오피스
-
+    - Admin 운영 변경 기능
+    - AdminLog
+    - 광범위한 백오피스
 - Fixed Policy
-  - USER 접근은 403
-  - ADMIN 전용 최소 조회 세트로 끝낸다
-  - local/dev ADMIN은 SQL / seed로 준비한다
-
+    - USER 접근은 403
+    - ADMIN 전용 최소 조회 세트로 끝낸다
+    - local/dev ADMIN은 SQL / seed로 준비한다
 - Verify
-  - USER 403
-  - ADMIN 200
-  - 최소 리스트 / 상세 1회 확인
+    - USER 403
+    - ADMIN 200
+    - 최소 리스트 / 상세 1회 확인
 
 ---
 
 ### S34 — 회귀 / 릴리즈 v0.2
 
 - Related
-  - S31
-  - S32
-  - S33
-
+    - S31
+    - S32
+    - S33
 - Goal
-  - Post-Core까지 포함한 최소 회귀와 릴리즈 점검을 한다.
-
+    - Post-Core까지 포함한 최소 회귀와 릴리즈 점검을 한다.
 - Include
-  - 핵심 성공 / 실패 시나리오 재검증
-  - 릴리즈 노트 작성
-  - Post-Core 반영 상태 확인
-
+    - 핵심 성공 / 실패 시나리오 재검증
+    - 릴리즈 노트 작성
+    - Post-Core 반영 상태 확인
 - Exclude
-  - 새로운 기능 추가
-  - Reserved 기능 선구현
-
+    - 새로운 기능 추가
+    - Reserved 기능 선구현
 - Fixed Policy
-  - 이 슬라이스는 검증 / 릴리즈 마감 슬라이스다.
-
+    - 이 슬라이스는 검증 / 릴리즈 마감 슬라이스다.
 - Verify
-  - 배포 환경에서 성공 1 / 실패 1 재현
-  - 릴리즈 노트 작성 완료
-```
+    - 배포 환경에서 성공 1 / 실패 1 재현
+    - 릴리즈 노트 작성 완료
