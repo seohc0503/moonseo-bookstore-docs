@@ -431,11 +431,13 @@
     - cart item quantity는 1 이상으로 고정한다.
     - quantity=0은 update가 아니라 delete endpoint를 사용한다.
 - Verify
-    - 동일 도서 2회 add 시 정책대로 반영
+    - 동일 도서 2회 add 시 quantity 병합 확인
+    - 동일 도서 2회 add 시 `price_snapshot`이 마지막 add 시점의 `sale_price`로 갱신되는지 확인
     - `price_snapshot` 조회 확인
     - snapshot 값이 `sale_price` 기준인지 확인
     - HIDDEN 도서 add 실패 확인
     - quantity 0 이하 실패 확인
+    -
 
 ---
 
