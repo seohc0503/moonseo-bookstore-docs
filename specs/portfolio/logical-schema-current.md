@@ -371,7 +371,8 @@ InventoryLedger [inventory_ledger]
 - 통화는 전 구간 `KRW` 단일 고정이다.
 - `books.price`는 정가다.
 - `books.sale_price`는 실제 판매가다.
-- `cart_items.price_snapshot`은 담는 시점의 `books.sale_price`다.
+- `cart_items.price_snapshot`은 cart item이 마지막으로 add 흐름을 탄 시점의 `books.sale_price`다.
+- 동일 도서를 다시 담으면 기존 cart item의 `qty`를 증가시키고, `price_snapshot`은 해당 시점의 현재 `books.sale_price`로 갱신한다.
 - 주문 생성 시 `order_items.unit_price`, `order_items.subtotal`, `orders.items_amount`, `orders.pay_amount`는 서버가 현재 `books.sale_price` 기준으로 계산한다.
 - `payments.amount`는 항상 `orders.pay_amount`다.
 - `refund_items.amount`는 서버가 `order_items.unit_price × qty`로 계산한다.
