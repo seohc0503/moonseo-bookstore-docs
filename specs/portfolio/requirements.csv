@@ -17,7 +17,7 @@
 "회원","카탈로그","도서 상세 조회","public endpoint + 도서 식별자","도서 상세 조회를 public으로 제공한다. 판매가, 상태, 썸네일, 기본 메타데이터를 반환한다."
 "회원","검색","도서 검색","키워드[, 카테고리]","키워드 검색과 카테고리 조건 조합 검색을 제공한다. public endpoint로 제공하며 페이지네이션을 지원한다."
 "회원","장바구니","장바구니 조회","인증 사용자","본인 장바구니와 스냅샷 정보만 조회할 수 있다."
-"회원","장바구니","장바구니 담기","인증 사용자 + 도서 + 수량","본인 장바구니에만 담을 수 있다. 동일 도서를 새 row로 누적하지 않고 고정된 중복 처리 정책으로 반영한다. cart_items.price_snapshot은 담는 시점의 books.sale_price를 저장한다."
+"회원","장바구니","장바구니 담기","인증 사용자 + 도서 + 수량","본인 장바구니에만 담을 수 있다. 동일 도서를 새 row로 누적하지 않고 기존 row의 수량을 병합한다. 동일 도서를 다시 담으면 cart_items.price_snapshot은 마지막 add 시점의 books.sale_price로 갱신한다."
 "회원","장바구니","수량 수정 / 삭제","인증 사용자 + 본인 cart item","본인 장바구니 소속 항목만 수정/삭제할 수 있다."
 "회원","주문","주문 생성(장바구니 기반)","인증 사용자 + 선택된 본인 cart_item_ids + 본인 addressId","선택된 장바구니 항목으로 Order(PLACED)와 OrderItem 스냅샷을 생성한다. cart_item_ids와 addressId는 로그인 사용자의 리소스여야 한다. 주문 금액은 서버가 현재 books.sale_price 기준으로 재계산한다. 주소 스냅샷은 서버가 addressId 기준으로 채운다. orders.payment_method_id는 KAKAOPAY로 저장한다. orders.order_no는 서버가 생성한 UUID 문자열을 사용한다. 주문 성공 시 선택된 cart item만 삭제하고, PLACED 단계에서는 재고를 차감하지 않는다."
 "회원","주문","결제 전 주문 취소","인증 사용자 + 본인 PLACED 주문","본인 주문만 PLACED → CANCELED로 취소할 수 있다. 이 단계에서는 재고 변화가 없다. READY payment가 있으면 해당 payment는 FAILED로 종료한다. 취소 후 동일 transaction_id의 늦은 approve/webhook는 settlement를 수행하지 않는다."
