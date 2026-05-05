@@ -182,8 +182,9 @@
 
 - 사용자는 장바구니 1개를 가진다.
 - 같은 도서는 장바구니 안에서 1개 row만 유지한다. (`UNIQUE(cart_id, book_id)`)
-- 동일 도서를 다시 담을 때 새 row를 누적 생성하지 않는다.
-- `cart_items.price_snapshot`은 담는 시점의 `books.sale_price`다.
+- 동일 도서를 다시 담을 때 새 row를 누적 생성하지 않고 기존 row의 `qty`를 증가시킨다.
+- 동일 도서를 다시 담으면 `cart_items.price_snapshot`은 마지막 add 시점의 현재 `books.sale_price`로 갱신한다.
+- `cart_items.price_snapshot`은 장바구니 표시용 정보성 값이며, 주문 금액 확정 기준이 아니다.
 - 장바구니 조회 / 수정 / 삭제는 본인 장바구니 항목에만 허용한다.
 
 ---
@@ -196,7 +197,8 @@
 - 클라이언트 입력으로 currency를 받지 않는다.
 - `books.price`는 정가(reference)다.
 - `books.sale_price`는 실제 판매가(payable price)다.
-- 장바구니 / 주문 / 결제 / 환불 금액 계산은 현재 라인에서 모두 `sale_price` 기준이다.
+- 장바구니 표시 금액은 `cart_items.price_snapshot` 기준이며, `price_snapshot`은 마지막 add 시점의 현재 `books.sale_price`로 저장한다.
+- 주문 / 결제 / 환불 금액 계산은 현재 라인에서 모두 `sale_price` 기준이다.
 - 장바구니 snapshot과 현재 `sale_price`가 달라도 주문 생성 시 서버가 **항상 현재 `sale_price` 기준으로 재계산**한다.
 - 현재 라인에서는 가격 변동이 있어도 주문 생성을 차단하지 않는다.
 - 현재 라인에서는 별도 가격 변동 안내 응답을 구현하지 않는다.
