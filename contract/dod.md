@@ -709,16 +709,37 @@
     - 가입 / 로그인 / 카트 / 주문 / ready / approve / webhook happy path
     - 실패 시나리오 1개
     - 에러 응답 포맷 일관성 확인
+    - 공식 KakaoPay ready API contract 기준 실제 `KakaoPayReadyHttpClient` 연결
+    - 공식 KakaoPay approve API contract 기준 실제 `KakaoPayApproveHttpClient` 연결
+    - 실제 provider HTTP adapter용 request / response DTO
+    - local/dev profile 기준 KakaoPay 설정 연결
+    - 기존 S13~S16 payment boundary / settlement path를 유지한 실제 provider smoke
 - Exclude
     - refund
     - shipment
     - admin
+    - production-grade PG 장애 대응
+    - provider signature verification 고도화
+    - 운영 결제 대시보드 / 알림 / APM / tracing
+    - HTTPS / 도메인 / CD
+    - refund provider HTTP adapter
+    - S13~S16 정합성 로직 재설계
 - Fixed Policy
     - 성공 1 / 실패 1 시나리오로 고정한다.
     - 이 슬라이스는 기능 확장이 아니라 회귀 검증 슬라이스다.
+    - S17에서 실제 KakaoPay HTTP adapter를 추가하되, S13~S16에서 고정한 provider boundary와 settlement path를 변경하지 않는다.
+    - 실제 HTTP adapter는 KakaoPay 요청 / 응답 변환만 담당한다.
+    - `orderId`, `userId`, `amount`, `currency`, `status`의 source of truth는 서버의 order / payment / authenticated user / server policy에 있다.
+    - provider response는 `transactionId`와 provider raw payload를 제공할 수 있지만, 서버 소유 금액 / 통화 / 주문 소유권 / 상태 전이를 덮어쓰지 않는다.
+    - local/dev smoke는 실제 운영 결제 완성 증명이 아니라 adapter 연결과 기존 결제 흐름 회귀 확인으로 제한한다.
 - Verify
     - 성공 시나리오 1개 재현
     - 실패 시나리오 1개 재현
+    - 실제 KakaoPay ready adapter가 provider 응답에서 `transactionId`, redirect URL, raw payload를 정상 변환하는지 확인
+    - 실제 KakaoPay approve adapter가 provider 응답을 settlement input으로 정상 변환하는지 확인
+    - ready → approve → settlement 흐름에서 기존 `Payment.status = SUCCESS`, `Order.status = PAID`, `InventoryLedger(ORDER, -qty)` 정합성이 유지되는지 확인
+    - provider response가 서버 계산 `amount`, `currency`, order ownership을 덮어쓰지 않는지 확인
+    - 기존 fake/local adapter 기반 회귀 테스트가 깨지지 않는지 확인
 
 ---
 
