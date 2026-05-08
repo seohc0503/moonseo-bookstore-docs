@@ -139,7 +139,7 @@
 **정합성 의미**
 
 - 같은 주문에 중복 `READY` row가 쌓이면 재시도 규칙이 무너진다.
-- READY 재요청 때마다 새 PG ready를 호출하면 같은 주문에 여러 `transaction_id`가 열려 정산 해석이 꼬인다.
+- READY 재요청 때마다 새 provider ready 요청을 만들면 같은 주문에 여러 `transaction_id`가 열려 정산 해석이 꼬인다.
 - FAILED payment를 덮어써 재사용하면 기존 `transaction_id` 기준의 멱등 처리와 이력 보존이 무너진다.
 
 ### 3.4 결제 실패 확정
