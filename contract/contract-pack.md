@@ -306,28 +306,6 @@
 
 ## 13. Payment Row / READY Retry / success_flag
 
-### Provider Boundary / Official Spec Gate
-
-- Payment service는 KakaoPay provider를 직접 HTTP 구현체로 의존하지 않고, provider client boundary에 의존한다.
-- 현재 라인의 provider boundary는 아래처럼 분리한다.
-  - `KakaoPayReadyClient`
-  - `KakaoPayApproveClient`
-  - webhook settlement input mapper
-- 공식 KakaoPay API spec이 투입되지 않은 상태에서는 실제 HTTP adapter를 구현하지 않는다.
-- `Specs=none` 상태에서 허용되는 구현은 provider boundary + fake/stub provider + 내부 response contract까지다.
-- 공식 KakaoPay API spec이 투입된 경우에만 동일 provider boundary의 구현체로 실제 HTTP adapter를 추가할 수 있다.
-- 실제 HTTP adapter를 구현할 때만 KakaoPay 요청 URL / 인증 header / request body field / response body field / 실패 응답 형식을 확정한다.
-- Service / domain / settlement 로직은 KakaoPay의 실제 HTTP field name에 직접 의존하지 않는다.
-- S13 ready의 provider response contract는 최소 아래 필드만 애플리케이션 내부 계약으로 사용한다.
-  - `transactionId`
-  - `redirectUrl`
-  - `rawPayload`
-- S14 approve의 provider response contract는 최소 아래 필드만 애플리케이션 내부 계약으로 사용한다.
-  - `transactionId`
-  - `amount`
-  - `rawPayload`
-- `rawPayload`는 provider 원문 보존용이며, `Specs=none` 상태에서는 fake/stub provider가 만든 raw payload만 해석한다.
-
 - `payments.transaction_id`는 NOT NULL + UNIQUE다.
 - Payment row는 **`/payments/ready`에서 PG transaction_id(tid) 확보 후 생성**한다.
 - `payments.amount`는 항상 `orders.pay_amount`에서 온다.
