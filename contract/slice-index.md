@@ -38,7 +38,7 @@ S13 — KakaoPay ready
 S14 — KakaoPay approve + Inventory 차감  
 S15 — Webhook 수신  
 S16 — 멱등성 고정  
-S17 — 결제 플로우 회귀  
+S17 — 결제 플로우 회귀
 S18 — Refund 골격  
 S19 — Refund 검증  
 S20 — Refund 확정  
@@ -58,7 +58,7 @@ S30 — Final Freeze
 - S13 ~ S15의 KakaoPay 명칭은 provider boundary와 결제 정합성 흐름을 의미한다.
 - 공식 KakaoPay API spec이 없는 상태에서는 실제 HTTP adapter 구현을 강제하지 않는다.
 - 공식 KakaoPay API spec이 투입된 경우에만 해당 provider boundary의 실제 HTTP adapter를 추가할 수 있다.
-- S17은 결제 플로우 회귀를 닫는 구간이며, 공식 spec과 실행 환경이 준비된 경우 실제 provider adapter smoke를 포함할 수 있다.
+- S17은 결제 플로우 회귀를 닫는 구간이며, 공식 KakaoPay ready/approve API contract를 기준으로 실제 provider HTTP adapter와 local/dev smoke를 추가한다.
 - S07 ~ S30에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
 - S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line 에서 다루지 않는다.
