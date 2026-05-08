@@ -55,6 +55,10 @@ S30 — Final Freeze
 
 - `Core Implementation Line`의 종료 슬라이스는 `S30`이다.
 - S07 ~ S30에서는 주문 / 결제 / 웹훅 / 멱등성 / 환불 / 동시성 / 배포 증명을 우선한다.
+- S13 ~ S15의 KakaoPay 명칭은 provider boundary와 결제 정합성 흐름을 의미한다.
+- 공식 KakaoPay API spec이 없는 상태에서는 실제 HTTP adapter 구현을 강제하지 않는다.
+- 공식 KakaoPay API spec이 투입된 경우에만 해당 provider boundary의 실제 HTTP adapter를 추가할 수 있다.
+- S17은 결제 플로우 회귀를 닫는 구간이며, 공식 spec과 실행 환경이 준비된 경우 실제 provider adapter smoke를 포함할 수 있다.
 - S07 ~ S30에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
 - S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line 에서 다루지 않는다.
