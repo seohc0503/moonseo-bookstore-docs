@@ -513,10 +513,20 @@
     - `Payment(READY)` 생성 또는 재사용
     - redirect url 반환
     - 외부 실패 매핑
+    - `KakaoPayReadyClient` provider boundary 고정
+    - ready provider response contract 고정
+      - `transactionId`
+      - `redirectUrl`
+      - `rawPayload`
+    - `Specs=none` 상태에서는 fake/stub provider로 ready 성공 / 실패 / 재사용 흐름 검증
 - Exclude
     - approve 처리
     - 재고 차감
     - webhook 처리
+    - 공식 KakaoPay ready API spec 없는 상태의 실제 HTTP adapter 구현
+    - KakaoPay 요청 URL / 인증 header / request body field / response body field 추측
+    - approve / webhook / settlement 성공 처리
+    - 결제 성공 재고 차감
 - Fixed Policy
     - `payments.amount`는 항상 `orders.pay_amount`에서만 온다.
     - ready 요청에서 amount를 클라이언트 입력으로 받지 않는다.
@@ -531,6 +541,27 @@
     - 해당 주문이 CANCELED면 ready는 금지한다.
     - 외부 실패는 `PAYMENT_ERROR` 계열로 일관 처리한다.
     - `payments.currency`는 `KRW` 단일 고정이다.
+
+    - S13에서 실제 HTTP adapter는 공식 KakaoPay ready API spec이 투입된 경우에만 구현할 수 있다.
+    - `Specs=none`이면 `KakaoPayReadyHttpClient`를 구현하지 않는다.
+    - Service는 `KakaoPayReadyClient` interface에만 의존한다.
+    - fake/stub provider는 애플리케이션 내부 contract인 `transactionId`, `redirectUrl`, `rawPayload`만 반환한다.
+    - 기존 READY row 재사용 시에는 provider를 다시 호출하지 않고, 저장된 `rawPayload`에서 redirect URL을 복원한다.
+    - S13의 `payments` active field는 아래로 제한한다.
+      - `id`
+      - `order_id`
+      - `transaction_id`
+      - `amount`
+      - `currency`
+      - `status`
+      - `raw_payload`
+      - `success_flag`
+      - `created_at`
+      - `updated_at`
+    - `paid_at`은 S14 SUCCESS 처리 전까지 S13 active field로 열지 않는다.
+    - `canceled_at`은 환불 / 전액 취소 정책 전까지 S13 active field로 열지 않는다.
+    - `failed_at`은 S13에서 READY → FAILED 전이를 코드와 테스트로 닫는 경우에만 active field로 포함한다.
+  
 - Verify
     - `payments.transaction_id` 저장 확인
     - `payments.amount == orders.pay_amount` 확인
@@ -539,7 +570,11 @@
     - READY 재호출 시 저장된 raw_payload 기반 redirect url 재응답 확인
     - 실패 후 재호출 시 새 Payment row 생성 확인
     - ready 실패 1회 에러 매핑 확인
-
+    - 최초 ready 성공 시 provider가 1회 호출되는지 확인
+    - 같은 주문의 READY 재호출 시 provider가 다시 호출되지 않는지 확인
+    - READY 재호출 응답 redirect URL이 저장된 `rawPayload`에서 복원되는지 확인
+    - `Specs=none` 상태에서 실제 `KakaoPayReadyHttpClient`가 생성되지 않았는지 확인
+    - S13 active field에 `paid_at`, `canceled_at`이 포함되지 않았는지 확인
 ---
 
 ### S14 — KakaoPay approve + Inventory 차감
@@ -557,10 +592,20 @@
     - 중복 approve 안전 처리
     - `books.stock_qty` 차감
     - approve 시점 재고 부족 검증
+    - `KakaoPayApproveClient` provider boundary 고정
+    - approve provider response contract 고정
+      - `transactionId`
+      - `amount`
+      - `rawPayload`
+    - `Specs=none` 상태에서는 fake/stub provider로 approve 성공 흐름 검증  
 - Exclude
     - refund 처리
     - shipment 생성
     - admin 후처리
+    - 공식 KakaoPay approve API spec 없는 상태의 실제 HTTP adapter 구현
+    - KakaoPay approve 요청 URL / 인증 header / request body field / response body field 추측
+    - webhook 수신 처리
+    - 멱등성 고도화
 - Fixed Policy
     - `SUCCESS + PAID + ORDER ledger`는 한 트랜잭션에서 함께 처리한다
     - 부분 성공 금지
@@ -571,6 +616,10 @@
     - approve 시점 재고가 부족하면 `SUCCESS / PAID / ORDER ledger / stock_qty 차감`을 모두 수행하지 않는다.
     - `books.stock_qty`와 `InventoryLedger(ORDER, -qty)`는 같은 트랜잭션에서 함께 반영한다.
     - stock_qty는 음수가 될 수 없다.
+    - S14에서 실제 approve HTTP adapter는 공식 KakaoPay approve API spec이 투입된 경우에만 구현할 수 있다.
+    - `Specs=none`이면 `KakaoPayApproveHttpClient`를 구현하지 않는다.
+    - approve 성공 결과는 settlement input으로 변환한 뒤 기존 settlement path로 진입한다.
+    - settlement 성공 시 `Payment.status = SUCCESS`, `Order.status = PAID`, `InventoryLedger(ORDER, -qty)`는 하나의 트랜잭션으로 반영한다.
 - Verify
     - approve 성공 후 `SUCCESS + PAID + ORDER ledger` 동시 확인
     - 중복 approve 1회 시 데이터 불변 확인
@@ -608,6 +657,15 @@
     - webhook은 필요 시 approve와 동일한 settlement path로 합류할 수 있다
     - 먼저 도착한 이벤트가 settlement를 완료할 수 있다
     - 나중 이벤트는 txid 기준 멱등 처리한다
+  
+    - S15 webhook은 public endpoint로 수신한다.
+    - 현재 라인에서는 provider signature verification을 구현하지 않는다.
+    - `Specs=none` 상태에서는 vendor-specific webhook header / signature / payload field name을 추측하지 않는다.
+    - webhook input은 최소 settlement event contract로 변환한다.
+      - `transactionId`
+      - `amount`
+      - `rawPayload`
+    - webhook과 approve는 같은 settlement path로 합류한다.
 - Verify
     - webhook 수신 후 payload 저장 확인
     - webhook 선도착 / approve 후도착 각각 중복 반영 없음 확인
