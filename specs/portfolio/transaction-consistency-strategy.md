@@ -50,6 +50,23 @@
 - `InventoryLedger.ref_type`은 `OrderItem` 고정이다.
 - 결제 성공 이후 환불이 발생해도 `Order.status`는 `PAID`를 유지한다.
 
+### 2.4 Provider Boundary
+
+- 결제 provider 연동은 서비스 로직과 실제 HTTP adapter를 분리한다.
+- 결제 정합성 로직은 provider client boundary가 반환하는 normalized result를 기준으로 처리한다.
+- ready normalized result는 최소 아래 값을 가진다.
+    - `transactionId`
+    - `redirectUrl`
+    - `rawPayload`
+- approve / webhook settlement input은 최소 아래 값을 가진다.
+    - `transactionId`
+    - `amount`
+    - `rawPayload`
+- provider 원문 payload는 `rawPayload`로 보존한다.
+- 서비스 계층은 provider HTTP field name에 직접 의존하지 않는다.
+- 실제 HTTP adapter는 provider 공식 API contract가 확인된 구현에서 연결한다.
+- local / test 환경에서는 동일한 normalized contract를 만족하는 test adapter를 사용할 수 있다.
+
 ---
 
 ## 3. 원자 단위로 묶는 처리
@@ -104,7 +121,7 @@
 **READY 재사용 경로**
 
 - `/payments/ready`는 `Order.status = PLACED`인 주문에만 허용한다.
-- 같은 주문에 기존 `READY` payment가 있으면 새 PG ready 호출을 하지 않는다.
+- 같은 주문에 기존 `READY` payment가 있으면 새 provider ready 요청을 하지 않는다.
 - 저장된 `raw_payload`에서 redirect URL을 복원해 그대로 재응답한다.
 
 **새 READY 생성 경로**
@@ -113,9 +130,9 @@
 - `CANCELED` 주문에는 ready를 만들지 않는다.
 - 첫 결제 시도이거나, 직전 결제 시도가 `FAILED`인 경우에만 새 `Payment` row를 생성한다.
 - FAILED 이후 재시도 시에는 기존 `Order`를 유지하고, 기존 `FAILED` payment는 그대로 둔 채 새 `Payment` row를 추가한다.
-- PG ready 요청 금액은 서버가 `orders.pay_amount`로 결정한다.
-- 최초 ready 성공 시 PG ready 응답 원문 전체를 `raw_payload`에 저장한다.
-- PG가 반환한 `transaction_id`로 `Payment` row를 생성한다.
+- provider ready 요청 금액은 서버가 `orders.pay_amount`로 결정한다.
+- 최초 ready 성공 시 provider ready 응답 원문 전체를 `raw_payload`에 저장한다.
+- provider가 반환한 `transaction_id`로 `Payment` row를 생성한다.
     - `status = READY`
     - `amount = orders.pay_amount`
 
@@ -249,7 +266,9 @@
 
 ## 4. 일부러 묶지 않는 처리
 
-- PG ready 호출 자체는 외부 I/O라 DB 한 트랜잭션으로 묶지 않는다.
+- 실제 provider HTTP adapter 호출은 외부 I/O라 DB 한 트랜잭션으로 묶지 않는다.
+- 정합성 검증은 provider client boundary의 normalized result를 기준으로 수행한다.
+- local / test adapter는 실제 HTTP 호출 없이도 동일한 상태 전이와 멱등 조건을 검증할 수 있어야 한다.
 - `RefundStatus.REQUESTED → PROCESSING` 전이는 단독으로 처리해도 영구 불일치를 만들지 않는다.
 - redirect 결과 표시, 화면 상태 갱신, 조회 응답 구성은 정합성 원자 단위가 아니다.
 - 현재 문서는 이벤트 발행, 알림, 배치 보정 같은 후속 처리까지 묶지 않는다.
