@@ -198,6 +198,7 @@ Do not commit the actual ngrok URL if it is temporary and local-only.
 
 - The actual local/dev URL is supplied through environment variables.
 - Temporary public tunnel URLs must not be committed as fixed project config.
+
 ---
 
 ## 5. Moonseo Properties
@@ -378,19 +379,27 @@ Smoke is not a production readiness test.
 
 ---
 
-## 13. Open Questions To Verify Before Implementation
+## 13. Contract Assumptions For S17
 
-Before S17 CP1 or CP2, confirm against the official KakaoPay docs:
+S17 uses the contract defined in this document as the implementation source of truth.
 
-- exact required / optional ready request fields
-- exact required / optional approve request fields
-- whether `vat_amount` and `tax_free_amount` are mandatory for the selected CID / payment mode
-- exact error response structure
-- whether test CID such as `TC0ONETIME` is valid for the selected environment
-- whether current KakaoPay Developers settings require domain registration for redirect URLs
-- whether mobile redirect URL fields are needed for Moonseo S17 smoke
+The following assumptions are fixed for S17 unless the official KakaoPay docs or local/dev smoke prove otherwise.
 
-If any of these differ from this document, update this document first and then regenerate S17 Kickoff / CP Roadmap.
+- Ready request fields are limited to the fields listed in `## 2. Ready API`.
+- Approve request fields are limited to the fields listed in `## 3. Approve API`.
+- Ready response mapping uses `tid`, `next_redirect_pc_url`, and full raw payload only.
+- Approve response mapping uses `tid`, `amount.total`, `approved_at`, and full raw payload only.
+- For local/dev smoke, `vat_amount` and `tax_free_amount` use `0` if the selected KakaoPay CID / payment mode accepts zero values.
+- If KakaoPay rejects the selected `vat_amount` / `tax_free_amount` policy, update this document before changing adapter code.
+- `cid` is supplied from environment-backed KakaoPay properties.
+- `TC0ONETIME` may be used only if it is valid for the selected KakaoPay Developers app / environment.
+- Redirect URLs are supplied from environment variables.
+- Temporary public tunnel URLs must not be committed as fixed project config.
+- Mobile-specific redirect fields are excluded from S17 unless the local/dev smoke explicitly requires a mobile flow.
+- Provider error body structure is not mapped into domain-specific error codes in S17.
+- S17 maps provider HTTP failure, non-2xx response, malformed response, and missing required provider fields to Moonseo `PAYMENT_ERROR`.
+
+If the official KakaoPay docs or local/dev smoke contradict any item above, update this document first and regenerate the S17 Kickoff / CP Roadmap.
 
 
 ## 14. Provider Error Response
