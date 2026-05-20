@@ -14,8 +14,7 @@
 | 저장 방식 | 의미 |
 | --- | --- |
 | enum-lookup | DB lookup 테이블을 두고 FK로 참조한다. |
-| enum-string | DB에는 문자열로 저장하고 애플리케이션 enum으로 통제한다. |
-| code-only enum | DB lookup 없이 애플리케이션 코드에서만 통제한다. |
+| enum-string | DB lookup 없이 문자열 컬럼에 저장하고 애플리케이션 enum으로 허용값을 통제한다. |
 | response code | API 공통 에러 응답의 `code` 필드에 사용한다. |
 
 ---
@@ -33,8 +32,8 @@
 | OrderStatusCode | `orders.status_id` | `PAID` | 결제 성공 완료 | enum-lookup | settlement 성공 + 재고 차감 완료 |
 | OrderStatusCode | `orders.status_id` | `CANCELED` | 결제 전 주문 취소 | enum-lookup | `PLACED`에서만 전이 허용 |
 | PaymentMethod | `payment_methods.code` / `orders.payment_method_id` | `KAKAOPAY` | 현재 라인 고정 결제수단 | enum-lookup | 주문 생성 시 서버가 채운다 |
-| UserRole | `users.role` | `USER` | 일반 사용자 | code-only enum | 일반 가입 기본 role |
-| UserRole | `users.role` | `ADMIN` | 관리자 | code-only enum | `/api/admin/**` 접근 role |
+| UserRole | `users.role` | `USER` | 일반 사용자 | enum-string | 일반 가입 기본 권한 분류 |
+| UserRole | `users.role` | `ADMIN` | 관리자 | enum-string | `/api/admin/**` 접근 권한 분류 |
 | SocialProvider | `user_social.provider` | `GOOGLE` | Google OAuth2 provider | enum-string | 현재 active scope에서 소셜 로그인 provider는 `GOOGLE`만 사용 |
 | PaymentStatus | `payments.status` | `READY` | 결제 준비 | enum-string | 최초 ready 성공 시 생성, 재요청 시 기존 `READY` 재사용 가능 |
 | PaymentStatus | `payments.status` | `SUCCESS` | 결제 성공 | enum-string | settlement 완료 상태 |
