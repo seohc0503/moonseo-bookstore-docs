@@ -249,7 +249,6 @@
   - `RefundStatus`
   - `InventoryReasonCode`
   - `SocialProvider`
-- code-only enum
   - `UserRole`
 - 현재 `SocialProvider`는 `GOOGLE`만 사용한다.
 - 현재 핵심 결제수단은 `KAKAOPAY` 1개로 고정한다.
