@@ -871,6 +871,69 @@
 
 ---
 
+### S21.5 — My Commerce Read API
+
+- Related
+    - S12
+    - S13
+    - S14
+    - S18
+    - S19
+    - S20
+    - S21
+
+- Goal
+    - 사용자가 본인의 주문 목록과 주문 상세를 조회할 수 있게 하고, 주문 상세 안에서 결제 / 환불 요약을 확인할 수 있게 한다.
+
+- Include
+    - 내 주문 목록 조회
+    - 내 주문 상세 조회
+    - authenticated + owner-only
+    - 주문 목록 페이지네이션
+    - 주문 목록 최신순 정렬
+    - 주문 / 주문상품은 주문 시점 snapshot 기준 응답
+    - 주문 상세에 paymentSummary 포함
+    - 주문 상세에 refunds 최소 목록 포함
+
+- Exclude
+    - 별도 결제내역 목록 API
+    - 별도 환불내역 목록 API
+    - 마이페이지 홈 요약 API
+    - 배송조회
+    - 관리자 주문조회
+    - 위시리스트
+    - 리뷰
+    - 문의 / FAQ
+    - QueryDSL
+    - Shipment 연계
+    - 상태 변경 / 취소 / 환불 생성 / 환불 확정
+
+- Fixed Policy
+    - 본인 주문만 조회할 수 있다.
+    - path의 `userId`와 authenticated user가 다르면 403으로 차단한다.
+    - 주문 목록은 최신순으로 정렬한다.
+    - 주문 목록은 페이지네이션을 사용한다.
+    - 주문상품 정보는 현재 `books` 정보가 아니라 `order_items` snapshot 기준으로 응답한다.
+    - read API에서는 주문 / 결제 / 환불 상태를 변경하지 않는다.
+    - 주문 상세의 `paymentSummary`는 주문에 연결된 payment 상태 요약만 제공한다.
+    - 사용자 응답에 provider `transaction_id`는 노출하지 않는다.
+    - 주문 상세의 `refunds`는 해당 주문 / payment에 연결된 환불의 최소 목록만 제공한다.
+    - 별도 결제내역 / 환불내역 목록 API는 이번 슬라이스에서 만들지 않는다.
+
+- Verify
+    - 본인 주문 목록 조회 성공
+    - 타인 주문 목록 조회 403
+    - 주문 목록 페이지네이션 확인
+    - 주문 목록 최신순 정렬 확인
+    - 본인 주문 상세 조회 성공
+    - 타인 주문 상세 조회 403
+    - 주문 상세가 `order_items` snapshot 기준으로 응답되는지 확인
+    - 주문 상세에 `paymentSummary`가 포함되는지 확인
+    - 환불이 있는 주문 상세에 `refunds`가 포함되는지 확인
+    - read API 호출로 주문 / 결제 / 환불 상태가 변경되지 않는지 확인
+
+---
+
 ### S22 — 동시성 재현
 
 - Related
