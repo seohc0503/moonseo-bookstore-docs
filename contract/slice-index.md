@@ -68,6 +68,9 @@ S30 — Final Freeze
 
 ## 3. Post-Core Extension Line
 
+- S3 업로드 / files 활용
+- 미들웨어 활용
+
 S31 — 동시성 안정화  
 S32 — Shipment 최소  
 S33 — Admin 조회 최소  
@@ -79,9 +82,6 @@ S34 — 회귀 / 릴리즈 v0.2
 ---
 
 ## 4. Reserved
-
-- S3 업로드 / files 활용
-- 미들웨어 활용
 
 - Direct buy
 - Admin CSV 업로드 API / 파일 업로드 기반 catalog import
