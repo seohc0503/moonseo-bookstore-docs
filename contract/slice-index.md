@@ -42,7 +42,8 @@ S17 — 결제 플로우 회귀
 S18 — Refund 골격  
 S19 — Refund 검증  
 S20 — Refund 확정  
-S21 — 결제 후 취소 정책  
+S21 — 결제 후 취소 정책
+S21.5 — My Commerce Read API  
 S22 — 동시성 재현  
 S23 — 동시성 해결  
 S24 — CI 최소  
