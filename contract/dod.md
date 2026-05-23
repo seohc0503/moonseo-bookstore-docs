@@ -852,23 +852,27 @@
     - 결제 전 취소 처리
     - READY payment가 있는 상태의 선결제 취소 처리
     - 결제 후 취소는 Refund 흐름으로 연결
+    - 결제 후 취소 요청은 S20 환불 확정 흐름까지 연결
     - 잘못된 전이 차단
 - Exclude
     - shipment 상태 연동 확장
     - post-shipment return 처리
     - admin 환불 운영 UI
 - Fixed Policy
-    - `CANCELED`는 결제 전 취소 전용
+    - `Order.status=CANCELED`는 결제 전 취소 전용이다.
     - 결제 성공 후 취소는 `Order.status=PAID` 유지
     - 결제 전 취소에는 재고 변화 없음
     - READY payment가 있는 상태에서 결제 전 취소하면 해당 READY payment는 `FAILED`로 종료한다
     - 결제 전 취소 후 동일 txid의 늦은 approve/webhook는 settlement를 수행하지 않는다
     - 결제 후 무효화는 `VOID(+qty)`로만 남긴다
+    - 결제 후 취소 요청은 사용자의 취소 의사만 입력받고, refund amount / currency / status는 입력받지 않는다.
+    - 결제 후 취소는 서버 내부에서 S20 환불 확정 흐름을 호출해 `Refund.status=COMPLETED`, `InventoryLedger(VOID, +qty)`, 재고 복구까지 완료한다.
+    - 결제 후 전액 취소가 완료되면 `Payment.status=CANCELED`가 되며, `Order.status=PAID`는 유지한다.
 - Verify
     - 결제 전 취소 1회: `PLACED → CANCELED`, ledger 변화 없음
     - READY payment 동반 취소 시 READY → FAILED 확인
-    - 결제 후 무효화 1회: `PAID 유지 + Refund + VOID ledger` 확인
-
+    - 결제 후 무효화 1회: `Order.status=PAID` 유지 + `Refund.status=COMPLETED` + `Payment.status=CANCELED` + `VOID ledger` + 재고 복구 확인
+    - 결제 후 취소 1회가 S20 환불 확정 흐름을 통해 `Refund.status=COMPLETED`, `Payment.status=CANCELED`, `VOID ledger`, 재고 복구까지 반영되는지 확인
 ---
 
 ### S21.5 — My Commerce Read API
