@@ -868,11 +868,32 @@
     - 결제 후 취소 요청은 사용자의 취소 의사만 입력받고, refund amount / currency / status는 입력받지 않는다.
     - 결제 후 취소는 서버 내부에서 S20 환불 확정 흐름을 호출해 `Refund.status=COMPLETED`, `InventoryLedger(VOID, +qty)`, 재고 복구까지 완료한다.
     - 결제 후 전액 취소가 완료되면 `Payment.status=CANCELED`가 되며, `Order.status=PAID`는 유지한다.
+    - KakaoPay approve / cancel / fail callback은 provider에서 사용자 브라우저가 되돌아오는 public callback 진입점이다.
+    - KakaoPay approve callback은 기존 approve / settlement 경로를 유지하며, S21에서 새로운 결제 성공 비즈니스 로직을 추가하지 않는다.
+    - KakaoPay approve callback 처리 성공 후 사용자-facing 응답은 JSON 본문이 아니라 서버 설정 기반 frontend success URL로 302 redirect한다.
+    - KakaoPay cancel callback은 결제창에서 사용자가 결제를 취소한 결제 중 취소로 본다.
+    - KakaoPay cancel callback 처리 시 `Order.status=PLACED` 주문은 `CANCELED`로 전이하고, 연결된 `READY` payment는 `FAILED`로 종료한다.
+    - KakaoPay cancel callback 처리 후 사용자-facing 응답은 서버 설정 기반 frontend cancel URL로 302 redirect한다.
+    - KakaoPay fail callback은 결제 실패 이벤트로 본다.
+    - KakaoPay fail callback 처리 시 연결된 `READY` payment는 `FAILED`로 종료하고, `Order.status=PLACED`는 유지한다.
+    - KakaoPay fail callback 처리 후 사용자-facing 응답은 서버 설정 기반 frontend fail URL로 302 redirect한다.
+    - frontend redirect URL은 클라이언트 요청값으로 받지 않고 서버 설정값으로 고정한다.
+    - 결제 후 주문 취소는 KakaoPay callback 흐름이 아니라 authenticated user의 주문 취소 API에서 처리한다.
+    - 결제 후 주문 취소 API는 302 redirect가 아니라 JSON 응답을 반환하고, frontend는 주문 상세를 재조회하거나 화면을 갱신한다.
+    - local payment flow는 별도 cancel / fail 비즈니스 로직을 만들지 않는다.
+    - local payment flow의 성공 / 취소 / 실패 재현은 local fake payment page 또는 테스트에서 기존 approve / cancel / fail callback endpoint를 직접 호출해 처리한다.
+    - `UserPaymentApprove` 계열 직접 approve 경로는 외부 redirect 없이 settlement를 검증하기 위한 dev / test 편의 경로로 본다.
+    - cancel / fail에 대해서는 `UserPaymentCancel`, `UserPaymentFail` 같은 별도 직접 API를 추가하지 않는다.
 - Verify
     - 결제 전 취소 1회: `PLACED → CANCELED`, ledger 변화 없음
     - READY payment 동반 취소 시 READY → FAILED 확인
     - 결제 후 무효화 1회: `Order.status=PAID` 유지 + `Refund.status=COMPLETED` + `Payment.status=CANCELED` + `VOID ledger` + 재고 복구 확인
     - 결제 후 취소 1회가 S20 환불 확정 흐름을 통해 `Refund.status=COMPLETED`, `Payment.status=CANCELED`, `VOID ledger`, 재고 복구까지 반영되는지 확인
+    - approve callback 성공 시 기존 settlement 결과가 유지되고 frontend success URL로 302 redirect되는지 확인
+    - cancel callback 시 `PLACED → CANCELED`, `READY → FAILED`가 반영되고 frontend cancel URL로 302 redirect되는지 확인
+    - fail callback 시 `READY → FAILED`, `Order.status=PLACED` 유지가 반영되고 frontend fail URL로 302 redirect되는지 확인
+    - 결제 후 주문 취소 API가 302 redirect가 아니라 JSON 응답을 반환하고 S20 환불 확정 흐름을 통해 처리되는지 확인
+    - local 성공 / 취소 / 실패 재현이 별도 local 비즈니스 로직이 아니라 기존 callback endpoint 직접 호출로 처리되는지 확인
 ---
 
 ### S21.5 — My Commerce Read API
