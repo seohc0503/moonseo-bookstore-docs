@@ -959,69 +959,56 @@
 
 ---
 
-### S22 — 동시성 재현
+### S22 — Settlement Lock Boundary + Stock Concurrency
 
-- Related
-    - S14
-    - S16
 - Goal
-    - 재고 차감 구간의 동시성 문제를 반복 재현 가능한 형태로 만든다.
+    - 결제 성공 처리에서 settlement lock 책임과 stock lock 책임을 분리하고, 동일 도서 동시 결제 시 재고/ledger/payment/order 정합성을 보장한다.
+
 - Include
-    - 동시 요청 테스트 코드
-    - 동일 초기 데이터 재현
-    - 반복 실행 가능 구조
+    - 기존 실패한 S22 재현 테스트 폐기
+    - Payment settlement lock query 범위 정리
+    - Payment lock은 동일 payment 중복 settlement 방지 책임으로 제한
+    - 재고 차감 대상 Book row에 명시적 pessimistic lock 적용
+    - 결제 성공 처리의 stock 검증 / 차감 / ORDER ledger 기록 정합성 검증
+    - 동시 settlement 검증 테스트
+
 - Exclude
-    - 해결 전략 적용
-    - 락 / 분산락 고도화
-    - 동시성 해결 코드
+    - 초과판매 재현만을 위한 test-only lock 우회
+    - RaceGate / timeout 조정으로 기존 실패 테스트 살리기
+    - Redis / 분산락
     - 낙관락 / 비관락 비교 구현
-    - Redis / 분산락
-    - retry 정책
-    - 성능 측정 / 부하 테스트
-- Fixed Policy
-    - 재현 구간은 결제 SUCCESS 처리의 재고 차감 구간으로 정의한다.
-    - 테스트는 반복 실행 가능해야 한다.
-    - 테스트 fixture는 runtime bulk CSV dataset에 의존하지 않는다.
-    - S22는 문제 재현 슬라이스이며 production code를 변경하지 않는다.
-    - 재현 대상은 결제 SUCCESS 처리 중 `books.stock_qty` 차감과 `InventoryLedger(ORDER)` 기록 구간으로 제한한다.
-    - 재현 테스트는 최소 시나리오 1개로 제한한다.
-    - 동시 요청 수와 반복 횟수는 초과판매 / 음수 재고 가능성을 확인할 수 있는 최소 수준으로 둔다.
-- Verify
-    - 5회 반복 재현 가능
-
----
-
-### S23 — 동시성 해결
-
-- Related
-    - S22
-- Goal
-    - 선택한 동시성 전략으로 초과판매 / 음수 재고를 막는다.
-- Include
-    - 동시성 해결 전략 1개 적용
-    - 음수 재고 방지
-    - 초과판매 방지
-    - 테스트 통과
-- Exclude
-    - 여러 전략 동시 비교 구현
-    - 과도한 성능 최적화
-    - 낙관락 / 비관락 / 분산락 비교 구현
-    - Redis / 분산락
     - retry 정책
     - 성능 측정 / 부하 테스트
     - 재고 예약 / hold 정책
     - 결제 timeout 기반 재고 복구 정책
+
 - Fixed Policy
-    - 기본 추천안은 비관락이다.
-    - 락 범위는 결제 성공 처리의 재고 차감 구간으로 제한한다.
-    - 왜 이 전략을 택했는지 설명 가능해야 한다.
-    - S23에서는 비관락 1개 전략만 적용한다.
-    - production 변경은 결제 SUCCESS 처리의 재고 차감 구간에 필요한 최소 변경으로 제한한다.
-    - 락 적용 범위는 `books` 재고 확인 / 차감과 `InventoryLedger(ORDER)` 기록에 필요한 구간을 넘기지 않는다.
-    - 테스트는 S22 재현 시나리오를 해결 검증으로 재사용하는 것을 우선한다.
-    - 여러 전략 비교나 성능 최적화는 이번 슬라이스의 목표가 아니다.
+    - 기존 S22의 “현재 코드에서 Book stock race를 재현한다”는 목표는 폐기한다.
+    - 현재 settlement 초입의 payment lock query는 join fetch 범위 때문에 Book stock race 지점 이전에 흐름을 직렬화할 수 있다.
+    - 이 넓은 lock에 의해 race가 가려지는 상태를 의도한 재고 동시성 전략으로 보지 않는다.
+    - Payment lock은 동일 payment에 대한 approve / webhook / retry 중복 settlement 방지 책임을 가진다.
+    - 서로 다른 payment가 같은 user/status를 공유한다는 이유로 불필요하게 직렬화되지 않게 한다.
+    - Book stock 동시성은 차감 대상 Book row의 명시적 lock으로 처리한다.
+    - 락 범위는 결제 SUCCESS 처리의 재고 확인 / 재고 차감 / ORDER ledger 기록에 필요한 구간으로 제한한다.
+    - 새 구조에서도 `Payment SUCCESS`, `Order PAID`, `InventoryLedger(ORDER)`, `books.stock_qty` 변경은 하나의 트랜잭션 안에서 함께 처리한다.
+
 - Verify
-    - 동시성 테스트 5회 연속 통과
+    - 같은 Book에 대해 서로 다른 Order/Payment 2건이 동시에 settlement를 시도해도 성공 결제 수가 초기 재고를 초과하지 않는다.
+    - ORDER ledger 수가 초기 재고를 초과하지 않는다.
+    - stock_qty가 음수가 되지 않는다.
+    - 실패한 payment/order가 SUCCESS/PAID로 부분 반영되지 않는다.
+    - 동일 payment 중복 settlement는 기존처럼 추가 반영 없이 방어된다.
+
+---
+
+### S23 — S22에 흡수됨
+
+- Goal
+    - 별도 구현 없음. 동시성 해결 범위는 S22 통합 슬라이스에서 완료한다.
+
+- Fixed Policy
+    - S23 번호는 유지하지만 별도 CP를 생성하지 않는다.
+    - S24 이후 번호는 변경하지 않는다.
 
 ---
 
