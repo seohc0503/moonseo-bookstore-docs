@@ -4,8 +4,8 @@
 
 이 문서는 Moonseo Bookstore의 S24~S30 구간을 진행하기 위한 운영 규약이다.
 
-S01~S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
-S24~S30은 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze 중심이므로 runbook 방식으로 진행한다.
+S01 ~ S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
+S24 ~ S30은 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze 중심이므로 runbook 방식으로 진행한다.
 
 이 프로토콜의 목표는 다음이다.
 
