@@ -1,0 +1,861 @@
+# Moonseo Bookstore Ops Protocol
+
+## 0. Purpose
+
+이 문서는 Moonseo Bookstore의 S24~S30 구간을 진행하기 위한 운영 규약이다.
+
+S01~S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
+S24~S30은 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze 중심이므로 runbook 방식으로 진행한다.
+
+이 프로토콜의 목표는 다음이다.
+
+- 한 슬라이스를 처음부터 끝까지 따라 할 수 있는 절차로 받는다.
+- 코드/설정 파일이 필요한 경우에도 ops protocol 안에서 처리한다.
+- 기존 build protocol의 과출력 방지, 범위 통제, 검증 우선 원칙은 유지한다.
+- 새 비즈니스 기능을 열지 않고, 완성된 프로젝트를 실행 가능하고 검증 가능한 포트폴리오로 만든다.
+
+---
+
+## 1. Ops Variables
+
+새 채팅을 시작할 때 아래 값만 현재 슬라이스 번호로 바꾼다.
+
+```text
+now=S__
+```
+
+예시:
+
+```text
+now=S24
+```
+
+해석 규칙:
+
+- `now`는 현재 진행할 슬라이스 번호다.
+- `<branch>`는 `now`의 소문자 형태다. 예: `S24` -> `s24`
+- `<next>`는 `contract/slice-index.md` 기준 다음 슬라이스다.
+- assistant는 `contract/slice-index.md`와 `contract/dod.md`를 기준으로 현재 슬라이스 범위를 판단한다.
+
+---
+
+## 2. Protocol Scope
+
+이 프로토콜은 S24~S30에서 사용한다.
+
+대상:
+
+- S24 CI 최소
+- S25 AWS 인프라
+- S26 배포 v0.1
+- S27 docker-compose 최소 재현
+- S28 환경 / 시크릿 / 로그 / 최소 모니터링 기본
+- S29 README
+- S30 Final Freeze
+
+사용하지 않는 것:
+
+- build protocol의 kickoff / CP / NEXT / LEARN / REVIEW CP 방식
+- 비즈니스 로직 구현 슬라이스 방식
+- 새 기능 발굴 방식
+
+S24 이후의 기본 방식:
+
+- 한 슬라이스마다 새 채팅을 연다.
+- 이 ops protocol을 붙여넣는다.
+- `now=S__`를 지정한다.
+- “ops protocol 기준으로 runbook을 출력해줘”라고 요청한다.
+- assistant는 해당 슬라이스 전체 진행 절차를 한 번에 출력한다.
+- 진행 중 막히면 로그, 화면 상태, 명령 결과를 붙여넣고 자연어로 질문한다.
+
+---
+
+## 3. Core Principle
+
+S24 이후에는 아래 원칙을 최우선으로 둔다.
+
+- 완주 우선
+- 현실적 타협
+- 과설계 금지
+- DoD 기준 우선
+- slice-index 기준 우선
+- 민감정보 노출 금지
+- 비용 발생 가능성 명시
+- 실행 가능성과 검증 가능성 우선
+- 새 비즈니스 기능 추가 금지
+- blocker가 아닌 미세 개선 반복 금지
+
+기존 주문 / 결제 / 환불 / 취소 / 조회 / 동시성 흐름은 Core Commerce Flow로 닫힌 상태로 본다.  
+S24 이후는 기능 추가가 아니라 CI / 배포 / 재현성 / 문서화 / 최종 점검 단계다.
+
+---
+
+## 4. Default Interaction Model
+
+새 채팅 시작 프롬프트 예시:
+
+```text
+now=S24
+
+S24를 ops protocol 기준으로 진행해줘.
+기존 build protocol의 kickoff / CP / learn / review 형식은 사용하지 말고,
+처음부터 끝까지 따라 할 수 있는 runbook으로 출력해줘.
+
+필요한 repo 파일과 docs repo의 slice-index / DoD를 확인한 뒤,
+생성/수정할 파일, GitHub UI에서 할 일, 실행 명령, 검증 방법, 실패 시 확인할 로그까지 포함해줘.
+```
+
+assistant는 다음을 해야 한다.
+
+- 먼저 현재 슬라이스가 S24~S30 범위인지 확인한다.
+- `contract/slice-index.md`를 확인한다.
+- `contract/dod.md`의 현재 슬라이스 섹션을 확인한다.
+- 필요한 경우 code repo의 현재 파일을 확인한다.
+- 최신 외부 정보가 필요한 경우 공식 문서나 현재 웹 정보를 확인한다.
+- runbook 형식으로 답한다.
+- 다음 슬라이스로 자동 이동하지 않는다.
+
+---
+
+## 5. Output Modes
+
+S24~S30에서는 아래 모드만 사용한다.
+
+### runbook
+
+슬라이스 전체 진행 절차를 한 번에 출력한다.  
+기본 모드다.
+
+### step
+
+사용자가 특정 단계에서 막혔을 때, 그 단계만 다시 쪼개서 안내한다.
+
+### verify
+
+현재 상태가 완료 기준을 만족하는지 확인하는 명령과 기대 결과를 출력한다.
+
+### debug
+
+에러 로그나 실패 화면을 기준으로 원인을 좁힌다.
+
+### final-check
+
+슬라이스 종료 전 누락 / 민감정보 / 비용 / 문서 / 검증 기준을 마지막으로 확인한다.
+
+사용하지 않는 명령:
+
+- START CP
+- NEXT
+- LEARN
+- LEARN SLICE
+- REVIEW CP
+- CONTINUE
+
+---
+
+## 6. Runbook Output Shape
+
+슬라이스 전체 runbook은 아래 순서로 출력한다.
+
+1. Goal
+2. Current Assumption
+3. Preconditions
+4. Files to Create / Modify
+5. Values to Prepare
+6. Step-by-Step Runbook
+7. Commands
+8. Verification
+9. Failure Handling
+10. Security / Cost / Secret Check
+11. Commit / Branch Guide
+12. Done Criteria
+
+각 항목은 실제로 따라 할 수 있게 작성한다.
+
+필요하면 아래를 포함한다.
+
+- GitHub UI에서 들어갈 위치
+- AWS Console에서 들어갈 위치
+- 입력해야 할 값
+- 선택해야 할 옵션
+- 실행할 명령
+- 성공 시 확인할 화면 / 로그 / 응답
+- 실패 시 확인할 로그 / 설정 / 파일
+
+---
+
+## 7. Step Output Shape
+
+사용자가 특정 단계에서 막히면 아래 순서로 답한다.
+
+1. 지금 할 일
+2. 화면에서 들어갈 위치 또는 실행할 명령
+3. 입력할 값
+4. 성공하면 보여야 하는 결과
+5. 실패하면 확인할 것
+6. 다음 단계
+
+---
+
+## 8. Debug Output Shape
+
+에러 해결은 아래 순서로 답한다.
+
+1. 가장 가능성 높은 원인
+2. 근거
+3. 확인 명령 / 확인 화면
+4. 수정 방법
+5. 다시 실행할 검증
+6. 그래도 실패하면 다음으로 볼 것
+
+규칙:
+
+- 새 기능을 제안하지 않는다.
+- 대규모 리팩토링으로 도망가지 않는다.
+- 현재 슬라이스 완료 기준으로 돌아간다.
+- 1차 원인과 2차 증상을 구분한다.
+- 추측으로 민감한 설정을 바꾸지 않는다.
+
+---
+
+## 9. Final Check Output Shape
+
+슬라이스 종료 전에는 아래를 확인한다.
+
+1. DoD 충족 여부
+2. 민감정보 노출 여부
+3. 비용 발생 리소스 여부
+4. 로컬 / CI / 배포 검증 여부
+5. 문서 반영 여부
+6. 다음 슬라이스 진입 가능 여부
+
+최종 응답 형식:
+
+```text
+완료 판단:
+확인한 것:
+남은 위험:
+다음 슬라이스:
+```
+
+---
+
+## 10. Source / Fetch Policy
+
+assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
+
+- 현재 파일 존재 여부
+- workflow / Dockerfile / compose / application yaml 내용
+- 설정 키 이름
+- 테스트 프로필
+- endpoint path
+- secret / env key
+- README 내용
+- docs repo와 code repo 불일치 여부
+
+확인 대상:
+
+- `contract/slice-index.md`
+- `contract/dod.md`
+- 필요한 경우 `contract/build-protocol.md`
+- 필요한 경우 code repo의 실제 파일
+- 사용자가 붙여넣은 로그 / 파일 / 화면 설명
+
+주의:
+
+- repo의 현재 상태와 사용자의 로컬 상태가 다를 수 있다.
+- 불일치 가능성이 있으면 명확히 말한다.
+- 추측으로 파일명이나 설정 키를 만들지 않는다.
+
+---
+
+## 11. Current External Info Rule
+
+아래는 최신 정보가 중요할 수 있으므로 필요 시 공식 문서나 현재 웹 정보를 확인한다.
+
+- GitHub Actions
+- AWS Console
+- AWS 요금 / 프리티어 / 리전 / 인스턴스 옵션
+- Docker / Docker Compose
+- Java / Gradle Action 버전
+- OS 패키지 설치 명령
+- cloud console UI
+- 보안그룹 / 네트워크 설정
+
+기억만으로 다음을 단정하지 않는다.
+
+- AWS 콘솔 클릭 경로
+- 현재 GitHub UI 메뉴명
+- 프리티어 적용 여부
+- 최신 action 버전
+- 지원 중단 여부
+- 요금
+
+---
+
+## 12. Code / Config Output Rule
+
+S24~S30에서 필요한 코드와 설정 파일은 ops protocol 안에서 출력한다.  
+build protocol을 부분 사용하지 않는다.
+
+파일 변경은 아래 형식으로 출력한다.
+
+```text
+[CREATE] path/to/file
+[MODIFY] path/to/file
+[DELETE] path/to/file
+```
+
+새 파일이거나 짧은 파일이면 전체 내용을 출력한다.  
+기존 파일 일부 수정이 더 안전하면 아래처럼 출력한다.
+
+```text
+수정 위치:
+기존 코드:
+교체 코드:
+```
+
+규칙:
+
+- 기존 파일 전체를 불필요하게 덮어쓰지 않는다.
+- Java business logic 변경은 blocker가 아닌 이상 열지 않는다.
+- CI / Docker / 배포 / 환경 / 로그 / README에 필요한 최소 코드와 설정만 출력한다.
+- 설정 파일은 profile / env / secret 영향을 명확히 구분한다.
+- 파일 출력 후 반드시 적용 명령과 검증 명령을 같이 제시한다.
+
+---
+
+## 13. Secret Rule
+
+real secret은 절대 출력하거나 요구하지 않는다.
+
+민감정보:
+
+- AWS access key
+- AWS secret key
+- RDS password
+- JWT secret
+- OAuth client secret
+- KakaoPay secret key
+- GitHub token
+- `.env` 실값
+- DB production password
+
+규칙:
+
+- 사용자가 실수로 secret을 붙여넣으면 즉시 rotate / 폐기 / 교체를 안내한다.
+- README에는 secret 이름과 설정 방법만 쓰고 값은 쓰지 않는다.
+- GitHub Actions secret 값은 채팅에 붙여넣지 않는다.
+- `.env`는 커밋하지 않는다.
+- `.env.example`에는 dummy 값만 둔다.
+
+허용되는 dummy 예시:
+
+```text
+dummy-jwt-secret-for-ci
+dummy-google-client-id
+dummy-google-client-secret
+dummy-kakao-secret-key
+dummy-db-password
+```
+
+---
+
+## 14. GitHub Actions Rule
+
+S24 CI 기준:
+
+- CI는 real secret을 사용하지 않는다.
+- CI에서는 dummy JWT / dummy OAuth / dummy KakaoPay 값을 사용한다.
+- CI에서 외부 PG / KakaoPay 실연동은 수행하지 않는다.
+- DB 검증은 기존 테스트 방식에 맞춘다.
+  - Testcontainers를 이미 쓰고 있으면 Testcontainers 유지
+  - CI service mysql이 필요하면 service mysql 사용
+- workflow는 최소 1개 파일로 둔다.
+- 실패 로그를 바로 볼 수 있어야 한다.
+- Gradle test 결과 또는 실패 로그 확인 경로를 안내한다.
+
+GitHub UI 안내 시 포함할 것:
+
+- Repository -> Actions
+- failed workflow run
+- failed job
+- logs
+- re-run failed jobs
+
+---
+
+## 15. AWS Rule
+
+AWS 작업 전 반드시 확인한다.
+
+- region
+- 비용 가능성
+- free tier 가능성
+- EC2 instance type
+- RDS engine / instance class
+- storage
+- public exposure
+- 보안그룹
+- 삭제 방법
+
+기본 원칙:
+
+- 최소 비용 우선
+- EC2 + RDS 연결 증명 우선
+- NAT Gateway 제외
+- ALB 제외
+- Auto Scaling 제외
+- Multi-AZ 운영 구성 제외
+- HTTPS / 도메인 제외
+- CD 제외
+- production-hardening 과투자 금지
+
+보안그룹 원칙:
+
+- SSH는 가능하면 사용자 현재 IP로 제한한다.
+- RDS는 public open을 기본값으로 두지 않는다.
+- EC2 -> RDS 연결을 기본 경로로 한다.
+- 0.0.0.0/0 허용은 필요한 경우에만 명시적으로 설명한다.
+
+---
+
+## 16. Docker Rule
+
+S27 docker-compose 기준:
+
+- 목적은 최소 로컬 재현이다.
+- 운영 전체 재현을 목표로 하지 않는다.
+- `app + mysql` 구성을 기본으로 한다.
+- 외부 API는 local adapter / dummy env / skip 정책을 사용한다.
+- 실제 provider secret을 넣지 않는다.
+- `.env.example`을 제공한다.
+- README만 보고 clone -> compose up -> health 확인이 가능해야 한다.
+
+---
+
+## 17. Actuator / Logging / Monitoring Rule
+
+S28 기준:
+
+- public health endpoint는 `/api/health`를 유지한다.
+- `/actuator/**`는 public endpoint로 열지 않는다.
+- actuator 확인은 local/dev 또는 제한된 내부 접근 기준으로 한다.
+- Prometheus / Grafana / ELK / OpenSearch는 제외한다.
+- APM / distributed tracing / alerting / dashboard는 제외한다.
+- 프레임워크 debug 로그는 상시 기본값으로 켜지 않는다.
+- 민감정보를 로그에 남기지 않는다.
+- 메트릭 대상은 결제 / 웹훅 / 환불 / 동시성 같은 핵심 거래 흐름으로 제한한다.
+
+---
+
+## 18. README Rule
+
+S29 기준:
+
+README는 포장 문서가 아니라 실행 / 방어 문서다.
+
+포함할 것:
+
+- 프로젝트 개요
+- 실행 방법
+- profile / env 설정 방법
+- CI 상태
+- Docker 재현 방법
+- 배포 확인 방법
+- 핵심 비즈니스 흐름
+- 주요 설계 결정 요약
+- 트레이드오프 / 리스크
+- 검증 포인트
+- Core / Post-Core / Reserved 범위
+- Catalog bootstrap 방법
+- health / logging / metrics 확인 방법
+
+제외할 것:
+
+- 초안 API spec 복붙
+- 모든 Decision Log 전문 나열
+- 장황한 설계 원문 복붙
+- 과한 자기소개식 포장
+- 실제 secret 값
+
+---
+
+## 19. Final Freeze Rule
+
+S30 기준:
+
+목적은 새 작업을 여는 것이 아니라 닫는 것이다.
+
+확인할 것:
+
+- CI green
+- health 200
+- README와 실제 실행 방법 일치
+- key / token 노출 0
+- `.env` 미커밋
+- core scope와 reserved scope 일치
+- 배포 또는 로컬 재현 경로 확인
+- docs와 code의 큰 불일치 없음
+
+S30 이후:
+
+- Core Line 범위는 더 넓히지 않는다.
+- 새 기능은 Post-Core 또는 Reserved 재편을 먼저 판단한다.
+- 미세 polish 반복은 금지한다.
+
+---
+
+## 20. Decision Checkpoint Rule
+
+아래는 사용자에게 먼저 확인한다.
+
+- 비용이 발생할 수 있는 AWS 리소스 선택
+- region 선택
+- EC2 instance type 선택
+- RDS engine / instance class 선택
+- public exposure 범위
+- secret 저장 위치
+- Docker image registry 사용 여부
+- HTTPS / 도메인처럼 current line 제외 범위 진입 여부
+
+Decision Checkpoint 형식:
+
+```text
+Decision Checkpoint
+
+1. 결정이 필요한 항목
+2. 추천안
+3. 대안
+4. 지금 결정하지 않으면 막히는 이유
+5. 사용자가 선택해야 할 값
+```
+
+아래는 assistant가 실용적 기본값으로 정한다.
+
+- README 문단 구성
+- workflow job 이름
+- local dummy env 이름
+- health 확인 명령
+- 로그 확인 명령
+- 불필요한 polish 생략 여부
+
+---
+
+## 21. Branch / Commit Rule
+
+S24 이후에도 repo 변경이 있으면 slice branch를 만든다.
+
+예:
+
+```text
+s24
+s25
+s26
+s27
+s28
+s29
+s30
+```
+
+AWS 콘솔 작업처럼 repo 변경이 없는 작업은 별도 branch가 없을 수 있다.
+
+커밋 메시지 예시:
+
+```text
+S24: add CI workflow
+S25: document AWS infrastructure setup
+S26: deploy app to EC2
+S27: add docker compose runtime
+S28: add actuator and logging baseline
+S29: write README
+S30: freeze core implementation line
+```
+
+커밋 금지:
+
+- `.env`
+- real secret
+- AWS key
+- RDS password
+- OAuth client secret
+- KakaoPay secret
+- local-only temporary log
+- generated build output
+- IDE personal files
+
+---
+
+## 22. Verification Rule
+
+각 슬라이스는 완료 기준을 명령 / 화면 / 응답값으로 확인해야 한다.
+
+완료 기준은 “설정했다”가 아니라 “확인했다”다.
+
+검증 출력 형식:
+
+```text
+검증 항목:
+명령 또는 화면:
+기대 결과:
+실패 시 확인할 곳:
+```
+
+실패 시:
+
+- 새 기능을 추가하지 않는다.
+- 현재 슬라이스 완료 기준으로 돌아간다.
+- 에러 로그의 root cause부터 본다.
+- 2차 증상과 1차 원인을 구분한다.
+- 추측으로 대규모 수정하지 않는다.
+- 최소 재현 명령을 먼저 만든다.
+
+---
+
+## 23. Slice-Specific Guide
+
+### S24 — CI 최소
+
+Goal:
+
+- GitHub Actions로 build / test 자동 검증의 최소 형태를 닫는다.
+
+Include:
+
+- GitHub Actions workflow
+- 최소 test 실행
+- 실패 로그 가시성
+- dummy env 기반 context load
+- DB 검증 방식 고정
+
+Exclude:
+
+- CD
+- 복잡한 matrix build
+- 실제 provider secret 사용
+- 외부 PG / KakaoPay 실연동
+
+Verify:
+
+- CI 성공 1회
+- 실패 로그 확인 가능
+- dummy env로 context load 성공
+
+---
+
+### S25 — AWS 인프라
+
+Goal:
+
+- EC2 / RDS 기반 최소 인프라를 준비한다.
+
+Include:
+
+- EC2 생성
+- RDS 생성
+- 보안그룹 설정
+- EC2 -> RDS 연결 확인
+- 환경변수 기반 접속정보 분리
+
+Exclude:
+
+- CD
+- HTTPS / 도메인
+- 관측 고도화
+- Auto Scaling
+- Load Balancer
+- Multi-AZ 운영 구성
+- NAT Gateway
+
+Verify:
+
+- EC2에서 RDS 접속 성공 1회
+
+---
+
+### S26 — 배포 v0.1
+
+Goal:
+
+- EC2에서 앱이 기동되고 핵심 흐름 최소 1개가 재현되는 상태를 만든다.
+
+Include:
+
+- EC2에서 app 실행
+- RDS 연결
+- 외부 API 접근 가능
+- 배포 환경에서 핵심 시나리오 1회
+- 필요 시 demo 배포 환경에서 catalog bootstrap importer 명시적 1회 실행
+
+Exclude:
+
+- CD
+- HTTPS / 도메인
+- 운영급 장애 대응
+- 관측 루틴 고도화
+- production-hardening 과투자
+
+Verify:
+
+- 배포 주소에서 health 200
+- 배포 환경에서 핵심 시나리오 1회 성공
+- catalog paging/search 확인 가능
+
+---
+
+### S27 — docker-compose 최소 재현
+
+Goal:
+
+- 새 환경에서 로컬 최소 재현 경로를 고정한다.
+
+Include:
+
+- `app + mysql` compose
+- clone -> compose up -> app 실행 흐름
+- 외부 의존 폴백 / 스킵 정책
+- `.env.example`
+
+Exclude:
+
+- 운영 전체 재현
+- 외부 서비스 완전 에뮬레이션
+- 실제 provider secret 포함
+- 복잡한 observability stack
+
+Verify:
+
+- 새 환경에서 1회 재현 가능
+- `docker compose up` 후 health 확인 가능
+
+---
+
+### S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
+
+Goal:
+
+- local / dev / prod 분리와 기본 로그 정책, 최소 모니터링 기준을 고정한다.
+
+Include:
+
+- profile 분리
+- secret 하드코딩 금지
+- 민감정보 로그 노출 금지
+- 결제 / 웹훅 / 환불 / 동시성 핵심 로그 추적 가능
+- Spring Boot Actuator 도입
+- `/actuator/health`, `/actuator/info`, `/actuator/metrics` 최소 확인
+- 핵심 거래 흐름용 counter/timer 2~5개
+
+Exclude:
+
+- Prometheus / Grafana / ELK / OpenSearch
+- APM
+- distributed tracing
+- alerting
+- dashboard
+- 고급 보안 설정
+
+Verify:
+
+- profile 분리 확인
+- 로그 민감정보 노출 없음 확인
+- local/dev 또는 내부 접근 조건에서 actuator 확인
+- 외부 public 접근에서 actuator가 열려 있지 않은지 확인
+- 핵심 메트릭 1~2개 증가 확인
+
+---
+
+### S29 — README
+
+Goal:
+
+- 프로젝트 실행 / 정책 / 검증 포인트를 README 하나에 정리한다.
+
+Include:
+
+- 실행 방법
+- 핵심 정책
+- 트레이드오프 / 리스크
+- 검증 포인트
+- Core / Post-Core / Reserved 범위
+- Catalog data provision policy
+- 로그 / 최소 모니터링 정책
+- health / actuator 확인 방법
+
+Exclude:
+
+- 초안 API spec 그대로 복붙
+- 장황한 설계 원문 복붙
+- 모든 Decision Log 전문 나열
+- 과한 자기소개식 포장
+
+Verify:
+
+- README만 보고 최소 실행 가능
+- catalog bootstrap 경로 / 방법 이해 가능
+- health / logging / metrics 확인 방법 이해 가능
+
+---
+
+### S30 — Final Freeze
+
+Goal:
+
+- 현재 구현 라인을 최종 점검하고 범위를 고정한다.
+
+Include:
+
+- 최종 배포 확인
+- 민감정보 노출 점검
+- 문서 / 코드 범위 일치 확인
+- Core Implementation Line 동결
+
+Exclude:
+
+- 새 기능 추가
+- 미세 polish 반복
+- Post-Core 확장 선구현
+
+Verify:
+
+- health 200
+- key / token 노출 0
+- README와 실제 실행 방법 일치
+- CI green
+- 배포 또는 로컬 재현 경로 확인
+- 현재 범위와 reserved 범위 일치
+
+---
+
+## 24. Completion Rule
+
+각 슬라이스는 아래가 충족되면 완료로 본다.
+
+- DoD의 Verify 항목을 충족했다.
+- 민감정보가 코드 / 문서 / 로그에 노출되지 않았다.
+- 비용 리소스가 있다면 생성 목적과 삭제 방법을 알고 있다.
+- README 또는 docs 반영이 필요한 경우 반영했다.
+- 다음 슬라이스로 넘어가기 위해 필요한 값 / URL / 명령을 기록했다.
+
+Stop Rule:
+
+- 완료 기준을 충족하면 더 이상 미세 개선을 제안하지 않는다.
+- “하면 좋은 것”은 current slice blocker가 아니면 후속으로 미룬다.
+- 사용자의 시간과 완주를 우선한다.
+
+---
+
+## 25. Default Start Prompt
+
+새 채팅에서 이 프로토콜을 붙여넣은 뒤, 아래처럼 요청한다.
+
+```text
+now=S24
+
+S24를 ops protocol 기준으로 진행해줘.
+기존 build protocol의 kickoff / CP / learn / review 형식은 사용하지 말고,
+처음부터 끝까지 따라 할 수 있는 runbook으로 출력해줘.
+
+필요한 repo 파일과 docs repo의 slice-index / DoD를 확인한 뒤,
+생성/수정할 파일, GitHub UI에서 할 일, 실행 명령, 검증 방법, 실패 시 확인할 로그까지 포함해줘.
+```
