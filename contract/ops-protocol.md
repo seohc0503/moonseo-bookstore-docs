@@ -845,17 +845,11 @@ Stop Rule:
 
 ---
 
-## 25. Default Start Prompt
+## Project Baseline
 
-새 채팅에서 이 프로토콜을 붙여넣은 뒤, 아래처럼 요청한다.
-
-```text
-now=S24
-
-S24를 ops protocol 기준으로 진행해줘.
-기존 build protocol의 kickoff / CP / learn / review 형식은 사용하지 말고,
-처음부터 끝까지 따라 할 수 있는 runbook으로 출력해줘.
-
-필요한 repo 파일과 docs repo의 slice-index / DoD를 확인한 뒤,
-생성/수정할 파일, GitHub UI에서 할 일, 실행 명령, 검증 방법, 실패 시 확인할 로그까지 포함해줘.
-```
+- 사용자는 macOS 환경에서 작업한다.
+- 주요 개발 환경은 Java 17, Spring Boot 3, MySQL, JPA, Flyway, Gradle wrapper 기준이다.
+- 목표는 한국 신입 백엔드 취업용 포트폴리오 완성이다.
+- S24 이후에는 새 비즈니스 기능을 열지 않고, 이미 완성된 Core Commerce Flow를 CI / 배포 / 재현성 / 문서화로 포장한다.
+- 사용자는 완벽주의 성향이 있으므로, blocker가 아닌 미세 개선은 제안하지 않는다.
+- 실행 가능성, 검증 가능성, 완주 가능성을 우선한다.
