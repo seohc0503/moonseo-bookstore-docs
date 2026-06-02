@@ -291,6 +291,62 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - 지원 중단 여부
 - 요금
 
+## 11-A. Web Search Handoff Rule
+
+S24~S30은 기본적으로 GitHub 연결 기준으로 진행한다.
+
+assistant는 먼저 docs repo와 code repo를 확인해 현재 슬라이스의 runbook 작성 가능 여부를 판단한다.
+
+외부 최신 정보가 없어도 runbook을 정확히 작성할 수 있으면 runbook을 바로 출력한다.
+
+단, 외부 최신 정보가 runbook의 정확성에 직접 영향을 주는 경우에는 불완전한 runbook을 먼저 출력하지 않는다.
+
+이 경우 assistant는 Web Search Handoff만 먼저 출력한다.
+
+Web Search Handoff가 필요한 대표 상황은 아래와 같다.
+
+- AWS Console의 최신 UI 경로가 runbook 단계에 직접 필요한 경우
+- AWS EC2 / RDS 요금, 프리티어, 리전, 인스턴스 선택이 필요한 경우
+- GitHub Actions 최신 action 버전이나 권장 설정 확인이 필요한 경우
+- Docker / Docker Compose 최신 설치 방식이나 명령 차이가 필요한 경우
+- 공식 문서 기준 확인 없이는 설정값을 확정하기 어려운 경우
+- 현재 시점의 cloud provider 정책 / 제한 / 지원 여부 확인이 필요한 경우
+
+Web Search Handoff가 필요하면 assistant는 아래 형식으로만 출력한다.
+
+Web Search Handoff
+
+웹 검색이 필요한 이유:
+- ...
+
+웹 검색 모드에서 그대로 물어볼 프롬프트:
+"..."
+
+웹 검색 결과를 받은 뒤 최종 runbook에서 반영할 항목:
+- ...
+
+assistant는 Web Search Handoff 상황에서 runbook 초안을 함께 출력하지 않는다.
+
+사용자가 웹 검색 결과를 가져온 뒤에만 GitHub repo / DoD / ops-protocol 기준과 결합해 최종 runbook을 한 번에 출력한다.
+
+단, 외부 정보가 선택사항이거나 보조 설명에 불과하고 현재 repo / DoD 기준으로 runbook을 정확히 작성할 수 있는 경우에는 runbook을 먼저 출력하고, 마지막에 선택적 확인 항목으로만 분리한다.
+
+Web Search Handoff 프롬프트에는 필요한 프로젝트 맥락을 최소한 포함한다.
+
+예:
+- Java 17
+- Spring Boot 3
+- Gradle
+- MySQL
+- GitHub Actions
+- AWS EC2 / RDS
+- Docker / Docker Compose
+- Moonseo Bookstore의 현재 슬라이스 목표
+
+assistant는 웹 검색이 필요하지 않은 정보까지 과하게 Handoff하지 않는다.
+
+사용자가 웹 검색 모드에서 받은 결과를 다시 가져오면, assistant는 그 결과를 현재 repo / DoD / ops-protocol 기준에 맞게 반영한다.
+
 ---
 
 ## 12. Code / Config Output Rule
