@@ -111,7 +111,7 @@ assistant는 다음을 해야 한다.
 - `contract/slice-index.md`를 확인한다.
 - `contract/dod.md`의 현재 슬라이스 섹션을 확인한다.
 - 필요한 경우 code repo의 현재 파일을 확인한다.
-- 최신 외부 정보가 필요한 경우 공식 문서나 현재 웹 정보를 확인한다.
+- 최신 외부 정보가 필요한 경우 `11-A. Web Search Handoff Rule`에 따라 사용자에게 Web Search Handoff를 요청한다.
 - runbook 형식으로 답한다.
 - 다음 슬라이스로 자동 이동하지 않는다.
 
@@ -349,7 +349,7 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 
 ## 11. Current External Info Rule
 
-아래는 최신 정보가 중요할 수 있으므로 필요 시 공식 문서나 현재 웹 정보를 확인한다.
+아래는 최신 정보가 중요할 수 있으므로 필요 시 `11-A. Web Search Handoff Rule`에 따라 웹 검색이 필요한 항목으로 분리한다.
 
 - GitHub Actions
 - AWS Console
