@@ -212,6 +212,54 @@ assistant는 runbook 시작 부분에 아래 섹션을 추가한다.
 
 Deep dive는 사용자가 별도로 질문할 때만 제공한다.
 
+## Learning Depth Rule
+
+S24~S30에서는 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, assistant는 각 개념의 학습 깊이를 A / B / C로 구분한다.
+
+### A. 반드시 이해
+
+아래에 해당하면 반드시 설명한다.
+
+- 이 설정/명령이 해결하는 문제
+- 이걸 안 하면 생기는 문제
+- 성공 여부 확인 방법
+- 실패 시 확인할 로그 / 화면
+- 보안 / 비용 / 민감정보 영향
+- README / 면접에서 설명할 수 있는 한 문장
+
+### B. 대충 알고 넘어가기
+
+아래에 해당하면 1~2줄만 설명하고 깊게 들어가지 않는다.
+
+- YAML 세부 문법
+- action 내부 구현
+- Docker 내부 구조
+- Gradle cache 세부 동작
+- cloud provider 내부 동작
+- 지금 슬라이스 완료 기준과 직접 관련 없는 세부 옵션
+
+### C. 지금은 생략
+
+아래에 해당하면 설명하지 않는다.
+
+- current line 제외 범위
+- 고급 운영 구성
+- 성능 최적화
+- 고급 보안 설정
+- Kubernetes / Terraform / Redis / 분산락 / APM / dashboard
+
+assistant는 각 runbook의 “10분 개념 브리핑”에서 핵심 개념마다 학습 깊이를 표시한다.
+
+예:
+
+- CI: A
+- GitHub Actions workflow: A
+- runner: A
+- actions/cache: B
+- matrix build: C
+
+사용자가 특정 개념을 질문하면, assistant는 먼저 이 개념이 A/B/C 중 어디에 해당하는지 말한 뒤 설명한다.
+
 ---
 
 ## 7. Step Output Shape
