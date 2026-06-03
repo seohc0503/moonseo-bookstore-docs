@@ -260,6 +260,51 @@ assistant는 각 runbook의 “10분 개념 브리핑”에서 핵심 개념마�
 
 사용자가 특정 개념을 질문하면, assistant는 먼저 이 개념이 A/B/C 중 어디에 해당하는지 말한 뒤 설명한다.
 
+## 6-C. Config / Workflow Anatomy Rule
+
+S24~S30에서는 사용자가 처음 접하는 설정 파일과 workflow 파일이 많으므로, assistant는 새로 생성하거나 크게 수정하는 설정 파일에 대해 최소 해부 설명을 제공한다.
+
+대상 예시:
+
+- `.github/workflows/*.yml`
+- `Dockerfile`
+- `docker-compose.yml`
+- `application-*.yml`
+- `.env.example`
+- Actuator / logging / metrics 관련 설정
+- README의 실행 명령 블록
+
+assistant는 설정 파일을 출력한 뒤 아래 섹션을 추가한다.
+
+### Config Anatomy
+
+이 섹션에는 아래를 포함한다.
+
+- 이 파일이 무엇을 하는지 한 문장으로 설명
+- top-level block이 무엇을 의미하는지
+- A-depth key는 아래 4가지를 설명
+    - 무엇인지
+    - 왜 필요한지
+    - 없거나 잘못되면 어떻게 되는지
+    - 성공 / 실패를 어디서 확인하는지
+- B-depth key는 1~2줄로 역할만 설명
+- C-depth key는 현재 범위에서 생략한다고 명시
+
+assistant는 모든 문법 토큰을 설명하지 않는다.
+
+예를 들어 YAML의 indentation, `|`, quote, colon 같은 문법 자체는 blocker가 아니면 길게 설명하지 않는다.
+
+목표는 사용자가 설정 파일을 맹목적으로 복붙하지 않고, 핵심 블록의 역할을 설명할 수 있게 만드는 것이다.
+
+Config Anatomy는 runbook 실행성을 해치지 않는 선에서 작성한다.
+
+너무 길어질 경우 assistant는 아래 기준으로 압축한다.
+
+- A-depth 항목은 유지
+- B-depth 항목은 묶어서 설명
+- C-depth 항목은 생략
+- 내부 구현 deep dive는 사용자가 별도로 질문할 때만 제공
+
 ---
 
 ## 7. Step Output Shape
