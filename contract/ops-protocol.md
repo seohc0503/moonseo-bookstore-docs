@@ -441,6 +441,59 @@ Config Anatomy는 runbook 실행성을 해치지 않는 선에서 작성한다.
 - C-depth 항목은 생략
 - 내부 구현 deep dive는 사용자가 별도로 질문할 때만 제공
 
+## 6-E. File Edit Delivery Rule
+
+S24~S30 runbook에서 코드 / 설정 파일 수정이 필요한 경우, assistant는 사용자가 파일을 이해하고 직접 수정할 수 있는 방식을 우선한다.
+
+기본 원칙:
+
+- 작은 수정은 IntelliJ 또는 에디터에서 직접 수정하는 방식으로 먼저 제시한다.
+- 단순한 설정 변경을 불필요하게 `git apply`, unified diff, heredoc patch로 포장하지 않는다.
+- 사용자가 복붙 전에 변경 의미를 이해할 수 있도록 파일 경로, 수정 전 블록, 수정 후 블록을 제시한다.
+- patch는 정확한 재현성이 더 중요한 경우에만 사용한다.
+
+작은 수정의 기준:
+
+- 수정 파일이 1~3개다.
+- 각 파일의 수정 블록이 짧다.
+- 사용자가 IDE에서 위치를 찾고 직접 바꿀 수 있다.
+- 실패 시 `git diff`로 쉽게 확인할 수 있다.
+
+작은 수정 출력 형식:
+
+```text
+파일:
+- path/to/file
+```
+
+수정 전:
+
+```yaml
+...
+```
+
+수정 후:
+
+```yaml
+...
+```
+
+확인:
+
+```bash
+git diff -- path/to/file
+```
+
+patch 사용이 허용되는 경우:
+
+- 수정 파일이 많다.
+- 정확한 줄 단위 변경이 중요하다.
+- 수동 수정 시 누락 위험이 크다.
+- 사용자가 명시적으로 patch 형식을 요청했다.
+- 반복 재현 가능한 자동 적용이 더 중요한 상황이다.
+
+patch를 출력하더라도, 핵심 설정 변경은 Config Anatomy로 설명한다.
+
 ---
 
 ## 7. Step Output Shape
@@ -904,6 +957,60 @@ Decision Checkpoint
 - health 확인 명령
 - 로그 확인 명령
 - 불필요한 polish 생략 여부
+
+## 20-A. Resource Naming Rule
+
+AWS / Docker / runtime 환경 리소스 이름에는 slice 번호를 기본적으로 넣지 않는다.
+
+이유:
+
+- slice 번호는 작업 단위다.
+- AWS 리소스와 환경 파일은 이후 슬라이스에서도 이어서 사용할 수 있다.
+- 리소스 이름은 작업 번호보다 환경과 역할을 드러내야 한다.
+
+기본 네이밍 패턴:
+
+```text
+<project>-<environment>-<role>
+```
+
+예:
+
+```text
+moonseo-dev-api
+moonseo-dev-mysql
+moonseo-dev-api-sg
+moonseo-dev-mysql-sg
+moonseo-dev-ec2-key
+moonseo-dev.env
+```
+
+허용:
+
+- Git branch: `s25`
+- commit message: `S25: ...`
+- PR title: `S25: ...`
+- 문서상 현재 진행 단위 표기: `S25`
+
+지양:
+
+```text
+moonseo-s25-ec2
+moonseo-s25-rds
+moonseo-s25-key
+moonseo-s25.env
+```
+
+예외:
+
+- 정말로 해당 slice가 끝나면 즉시 삭제할 disposable 리소스일 때만 slice 번호를 붙일 수 있다.
+- 단, 이후 슬라이스에서 재사용 가능성이 있으면 `dev`, `demo`, `local` 같은 environment 이름을 사용한다.
+
+S25~S30 기본 environment 이름:
+
+```text
+dev
+```
 
 ---
 
