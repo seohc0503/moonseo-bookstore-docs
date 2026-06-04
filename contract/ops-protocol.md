@@ -628,18 +628,24 @@ slice 번호를 사용하면 안 되는 곳은 아래와 같다.
 외부 리소스명은 아래 기준으로 만든다.
 
 - project name: `moonseo`
-- environment: `local`, `dev`, `demo`, `prod` 중 하나
+- environment: `dev`, `demo`, `prod` 중 하나
 - role: `api`, `mysql`, `rds`, `key`, `sg` 등 리소스 역할
 
-예시:
+현재 S25~S30의 기본 environment label은 `dev`로 둔다.
+
+- `dev`: 개발 / 검증 / 최소 배포 확인용 환경
+- `demo`: 사용자가 명시적으로 공개 데모 환경으로 이름 붙이기로 선택한 경우에만 사용
+- `prod`: 현재 라인에서는 사용하지 않음
+
+기본 예시는 아래와 같다.
 
 ```text
-moonseo-demo-api
-moonseo-demo-mysql
-moonseo-demo-rds
-moonseo-demo-key
-moonseo-demo-api-sg
-moonseo-demo-rds-sg
+moonseo-dev-api
+moonseo-dev-mysql
+moonseo-dev-rds
+moonseo-dev-ec2-key
+moonseo-dev-api-sg
+moonseo-dev-mysql-sg
 
 ---
 
