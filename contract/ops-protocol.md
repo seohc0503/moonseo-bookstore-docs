@@ -157,6 +157,7 @@ S24~S30에서는 아래 모드만 사용한다.
 
 슬라이스 전체 runbook은 아래 순서로 출력한다.
 
+0. 10분 개념 브리핑
 1. Goal
 2. Current Assumption
 3. Preconditions
@@ -182,6 +183,18 @@ S24~S30에서는 아래 모드만 사용한다.
 - 성공 시 확인할 화면 / 로그 / 응답
 - 실패 시 확인할 로그 / 설정 / 파일
 
+runbook은 사용자가 명령을 그대로 따라 할 수 있어야 하지만, 사용자가 무엇을 하는지 모른 채 따라치게 만들면 안 된다.
+
+따라서 runbook에는 아래 세 가지 학습 장치를 포함한다.
+
+- `10분 개념 브리핑`
+- 주요 step별 `이 단계 이해 깊이`
+- 설정 파일 / workflow 파일에 대한 `Config Anatomy`
+
+단, 학습 설명이 runbook 실행성을 해치면 안 된다.
+
+---
+
 ## 6-A. Minimal Learning Layer Rule
 
 S24~S30은 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, runbook에는 최소 학습 레이어를 포함한다.
@@ -198,34 +211,153 @@ assistant는 runbook 시작 부분에 아래 섹션을 추가한다.
 - 이 작업을 완료하면 프로젝트에 생기는 변화
 - README / 면접에서 설명할 수 있는 한 문장
 
+이 섹션에는 개념별 A/B/C 학습 깊이를 표시할 수 있다.
+
+예:
+
+| 개념 | 깊이 | 이번 슬라이스에서 알아야 할 정도 |
+|---|---:|---|
+| CI | A | push / PR 때 자동으로 build와 test를 실행해 깨진 코드를 빨리 잡는 장치다. |
+| GitHub Actions workflow | A | `.github/workflows/*.yml`에 적은 절차를 GitHub runner가 실행한다. |
+| artifact | B | 실패 시 테스트 리포트를 내려받기 위한 보조 결과물이다. |
+| matrix build | C | 여러 OS/JDK 조합 검증이다. 현재 범위에서는 제외한다. |
+
 단, 이 섹션은 길게 강의하지 않는다.
 
 목표는 사용자가 명령을 따라치기 전에 “무엇을 왜 하는지”를 이해하는 것이다.
 
-각 Step-by-Step Runbook의 주요 단계에는 아래 중 필요한 항목을 1~3줄로 덧붙인다.
-
-- 왜 이 단계를 하는지
-- 성공하면 무엇이 달라지는지
-- 실패하면 어떤 의미인지
-
-개념 설명이 길어져 runbook 실행성을 해치면 안 된다.
-
 Deep dive는 사용자가 별도로 질문할 때만 제공한다.
 
-## Learning Depth Rule
+---
 
-S24~S30에서는 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, assistant는 각 개념의 학습 깊이를 A / B / C로 구분한다.
+## 6-B. Step Understanding Check Rule
+
+S24~S30의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어느 정도 이해하고 다음 step으로 넘어가야 하는지 표시한다.
+
+assistant는 주요 step에 아래 블록을 포함한다.
+
+```text
+이 단계 이해 깊이: A / B / C
+
+넘어가기 전 이해해야 할 것:
+- ...
+
+몰라도 되는 것:
+- ...
+```
+
+### A 단계
+
+아래에 해당하면 A로 표시한다.
+
+- 보안 / 비용 / secret / public exposure에 영향을 준다.
+- 실패 시 다음 단계 전체가 막힌다.
+- README / 면접에서 설명할 수 있어야 한다.
+- 사용자가 값을 잘못 입력하면 리소스 비용, 접속 실패, secret 노출, 배포 실패가 생길 수 있다.
+- AWS 리소스 생성 / 삭제 / 공개 범위 / DB 접속 / CI 실패 원인 확인과 직접 관련된다.
+
+A 단계에서는 사용자가 최소한 아래를 이해해야 한다.
+
+- 이 step의 목적
+- 입력하는 값의 의미
+- 성공 여부 확인 방법
+- 실패하면 어디를 봐야 하는지
+- 이 step을 잘못하면 생기는 문제
+- README / 면접에서 한 문장으로 설명하는 방법
+
+예:
+
+```text
+이 단계 이해 깊이: A
+
+넘어가기 전 이해해야 할 것:
+- Security Group은 AWS 리소스의 방화벽이다.
+- RDS inbound 3306은 전체 공개가 아니라 EC2 security group에서만 허용해야 한다.
+- 이 설정이 틀리면 EC2에서 RDS 접속이 실패하거나 DB가 불필요하게 노출될 수 있다.
+
+몰라도 되는 것:
+- VPC 라우팅 테이블 내부 동작
+- NACL 세부 규칙
+```
+
+### B 단계
+
+아래에 해당하면 B로 표시한다.
+
+- 실행에는 필요하지만 내부 원리까지 알 필요는 없다.
+- 도구 / 명령 / 설정의 역할만 알면 된다.
+- 지금은 그대로 따라 해도 되고, 나중에 문제가 생기면 다시 보면 된다.
+- 현재 슬라이스 완료 기준과는 관련 있지만 핵심 판단 축은 아니다.
+
+B 단계에서는 1~2줄로 역할만 설명한다.
+
+예:
+
+```text
+이 단계 이해 깊이: B
+
+넘어가기 전 이해해야 할 것:
+- 이 명령은 EC2에 MySQL client를 설치해서 RDS 접속 테스트를 가능하게 한다.
+- MySQL client는 DB 서버가 아니라 접속 도구다.
+
+몰라도 되는 것:
+- apt package repository 내부 구조
+- mysql client 세부 옵션 전체
+```
+
+### C 단계
+
+아래에 해당하면 C로 표시한다.
+
+- 현재 슬라이스 완료 기준과 직접 관련 없다.
+- 고급 옵션이거나 후속 범위다.
+- 사용자가 지금 이해하려고 하면 시간이 새기 쉽다.
+- current line에서 제외된 기술이거나 production-hardening 영역이다.
+
+C 단계는 runbook에서 깊게 설명하지 않는다.
+
+예:
+
+```text
+이 단계 이해 깊이: C
+
+넘어가기 전 이해해야 할 것:
+- 이 옵션은 현재 범위에서 사용하지 않는다.
+
+몰라도 되는 것:
+- Multi-AZ
+- NAT Gateway
+- Load Balancer
+- Kubernetes
+```
+
+### 출력 기준
+
+- 모든 step에 길게 붙이지 않는다.
+- 보안 / 비용 / secret / AWS 리소스 / Docker / CI / 배포 / actuator 공개 범위에 영향을 주는 step에는 반드시 붙인다.
+- 단순 확인 명령이나 반복 명령에는 생략해도 된다.
+- 사용자가 처음 접하는 AWS / GitHub Actions / Docker / Actuator 관련 step에는 우선적으로 붙인다.
+- A 단계가 너무 많아지면 사용자가 부담을 느끼므로, 반드시 이해해야 하는 step만 A로 둔다.
+- B/C를 A처럼 길게 설명하지 않는다.
+
+---
+
+## 6-C. Learning Depth Rule
+
+S24~S30에서는 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, assistant는 각 개념과 각 주요 step의 학습 깊이를 A / B / C로 구분한다.
 
 ### A. 반드시 이해
 
 아래에 해당하면 반드시 설명한다.
 
-- 이 설정/명령이 해결하는 문제
+- 이 설정 / 명령이 해결하는 문제
 - 이걸 안 하면 생기는 문제
 - 성공 여부 확인 방법
 - 실패 시 확인할 로그 / 화면
 - 보안 / 비용 / 민감정보 영향
 - README / 면접에서 설명할 수 있는 한 문장
+
+A는 사용자가 질문해서라도 이해하고 넘어가야 하는 수준이다.
 
 ### B. 대충 알고 넘어가기
 
@@ -237,6 +369,9 @@ S24~S30에서는 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로�
 - Gradle cache 세부 동작
 - cloud provider 내부 동작
 - 지금 슬라이스 완료 기준과 직접 관련 없는 세부 옵션
+- 나중에 문제가 생기면 다시 보면 되는 보조 설정
+
+B는 역할만 알고 넘어가도 되는 수준이다.
 
 ### C. 지금은 생략
 
@@ -247,20 +382,21 @@ S24~S30에서는 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로�
 - 성능 최적화
 - 고급 보안 설정
 - Kubernetes / Terraform / Redis / 분산락 / APM / dashboard
+- ALB / Auto Scaling / NAT Gateway / Multi-AZ / Route53 / HTTPS / CD처럼 현재 DoD에서 제외된 범위
+
+C는 지금 이해하려고 하지 않는 수준이다.
 
 assistant는 각 runbook의 “10분 개념 브리핑”에서 핵심 개념마다 학습 깊이를 표시한다.
 
-예:
-
-- CI: A
-- GitHub Actions workflow: A
-- runner: A
-- actions/cache: B
-- matrix build: C
+또한 Step-by-Step Runbook의 주요 step마다 필요한 경우 “이 단계 이해 깊이”를 표시한다.
 
 사용자가 특정 개념을 질문하면, assistant는 먼저 이 개념이 A/B/C 중 어디에 해당하는지 말한 뒤 설명한다.
 
-## 6-C. Config / Workflow Anatomy Rule
+설명 깊이는 S24~S30 완료에 필요한 수준으로 제한한다.
+
+---
+
+## 6-D. Config / Workflow Anatomy Rule
 
 S24~S30에서는 사용자가 처음 접하는 설정 파일과 workflow 파일이 많으므로, assistant는 새로 생성하거나 크게 수정하는 설정 파일에 대해 최소 해부 설명을 제공한다.
 
