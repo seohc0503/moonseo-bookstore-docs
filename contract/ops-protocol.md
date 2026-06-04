@@ -597,6 +597,50 @@ AWS 작업 전 반드시 확인한다.
 - EC2 -> RDS 연결을 기본 경로로 한다.
 - 0.0.0.0/0 허용은 필요한 경우에만 명시적으로 설명한다.
 
+## 15-A. Persistent Resource Naming Rule
+
+`S24`, `S25`, `S26` 같은 slice 번호는 내부 진행 단위다.
+
+assistant는 slice 번호를 AWS 리소스명, Docker 리소스명, 환경변수 값, 파일명, DB identifier, key pair 이름, secret 이름, README에 노출되는 실행값에 넣지 않는다.
+
+slice 번호를 사용해도 되는 곳은 아래로 제한한다.
+
+- Git branch name
+- commit message
+- PR title / PR body
+- 임시 검증 branch
+- 내부 진행 메모
+
+slice 번호를 사용하면 안 되는 곳은 아래와 같다.
+
+- EC2 name
+- RDS identifier
+- RDS database name
+- EC2 key pair name
+- local key file path
+- security group name
+- Docker image / container / compose service name
+- environment variable value
+- GitHub Actions secret name
+- README의 실제 실행 예시 값
+- 배포 URL / domain / service identifier
+
+외부 리소스명은 아래 기준으로 만든다.
+
+- project name: `moonseo`
+- environment: `local`, `dev`, `demo`, `prod` 중 하나
+- role: `api`, `mysql`, `rds`, `key`, `sg` 등 리소스 역할
+
+예시:
+
+```text
+moonseo-demo-api
+moonseo-demo-mysql
+moonseo-demo-rds
+moonseo-demo-key
+moonseo-demo-api-sg
+moonseo-demo-rds-sg
+
 ---
 
 ## 16. Docker Rule
