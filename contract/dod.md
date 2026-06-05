@@ -1165,14 +1165,20 @@
     - Core / Post-Core / Reserved 범위 설명
     - Catalog data provision policy 설명
     - 로그 / 최소 모니터링 정책과 actuator 확인 방법
+    - Public Demo 섹션 placeholder
+    - S30.5에서 확정할 Demo URL / Demo Account / Demo flows / Demo limitations 자리 표시
 - Exclude
     - 초안 API spec 재사용
     - 장황한 설계 원문 복붙
+    - CloudFront 배포 확정값 작성
+    - 최종 Demo URL / Demo Account 확정
+    - 프론트 클릭 smoke 결과 확정
 - Fixed Policy
     - README는 포장 문서가 아니라 실행 / 방어 문서다.
     - 현재 active scope 기준으로만 작성한다.
     - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
     - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
+    - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
 - Verify
     - README만 보고 최소 실행 가능
     - Catalog data bootstrap 경로 / 방법 이해 가능
@@ -1188,23 +1194,105 @@
     - S28
     - S29
 - Goal
-    - 현재 구현 라인을 최종 점검하고 범위를 고정한다.
+    - 현재 백엔드 구현 라인을 최종 점검하고 범위를 고정한다.
 - Include
     - 최종 배포 확인
     - 민감정보 노출 점검
     - 문서 / 코드 범위 일치 확인
     - Core Implementation Line 동결
+    - Backend Freeze 확정
 - Exclude
     - 새 기능 추가
     - 미세 polish 반복
+    - CloudFront demo integration
+    - Frontend static hosting
+    - Public demo smoke
+    - Demo URL / Demo Account 최종 확정
 - Fixed Policy
     - S30 이후 Core Line 범위는 더 넓히지 않는다.
     - 이후 변경은 Post-Core 또는 Reserved 재편 여부를 먼저 판단한다.
+    - S30은 Backend Freeze를 닫는 구간이며, 공개 프론트 데모 진입점 구성은 S30.5에서 별도로 닫는다.
 - Verify
     - health 200
     - 키 / 토큰 노출 0
     - 범위 혼선 없음
 
+---
+
+### S30.5 — CloudFront Demo Integration
+
+- Related
+    - S26
+    - S28
+    - S29
+    - S30
+
+- Goal
+    - Backend Freeze 이후 CloudFront HTTPS 공개 데모 진입점을 구성한다.
+    - 면접관이 하나의 HTTPS URL로 프론트 화면에 접속하고, `/api/**` 경로를 통해 EC2 백엔드 API를 호출할 수 있게 한다.
+    - 이 슬라이스는 비즈니스 로직 추가가 아니라 공개 데모 연동면을 닫는 것을 목표로 한다.
+
+- Include
+    - CloudFront HTTPS demo entrypoint 구성
+    - 프론트 정적 파일 origin 연결
+    - `/api/**` 요청을 EC2 Spring Boot backend origin으로 라우팅
+    - `/api/**` behavior에서 API cache disabled 적용
+    - `/api/**` behavior에서 `Authorization`, `Content-Type` header 전달 확인
+    - `/api/**` behavior에서 GET / POST / PATCH / DELETE / OPTIONS 요청 가능 여부 확인
+    - 프론트 API base URL을 `/api` 상대경로 기준으로 고정
+    - 데모 계정 준비
+    - 데모용 seed data 준비
+    - 핵심 클릭 smoke 확인
+      - 상품 목록 / 상세
+      - 이메일 로그인
+      - 장바구니 담기
+      - 주문 생성
+      - 결제 ready/mock 흐름
+    - README Demo 섹션 보강
+      - Demo URL
+      - Demo Account
+      - Demo flows
+      - Demo limitations
+      - OAuth2 demo policy
+
+- Exclude
+    - 새로운 비즈니스 로직 추가
+    - 프론트 전체 UI 고도화
+    - 관리자 화면 데모
+    - 환불 화면 데모
+    - 동시성 데모 화면
+    - Google OAuth2를 기본 데모 로그인 흐름으로 포함
+    - 실제 KakaoPay 운영 결제
+    - 운영급 WAF / CloudFront Function / Lambda@Edge
+    - 고급 캐시 최적화
+    - 무중단 배포
+    - 운영 모니터링 고도화
+    - EC2 origin 완전 비공개화
+
+- Fixed Policy
+    - 공개 데모 기본 인증 흐름은 이메일 로그인으로 둔다.
+    - Google OAuth2는 구현된 보조 인증 기능으로 유지하되, S30.5 기본 smoke에는 포함하지 않는다.
+    - 프론트는 EC2 public URL을 직접 호출하지 않고 `/api/**` 상대경로로 백엔드 API를 호출한다.
+    - CloudFront는 `/` 요청을 프론트 정적 파일로, `/api/**` 요청을 EC2 backend로 라우팅한다.
+    - `/api/**` 응답은 정적 리소스처럼 캐시하지 않는다.
+    - `Authorization: Bearer {accessToken}` header가 EC2 backend까지 전달되어야 한다.
+    - Refresh token은 현재 백엔드 방식에 맞춰 request body 기반으로 유지한다.
+    - Cookie credential 기반 CORS로 전환하지 않는다.
+    - `/actuator/**`는 public demo endpoint로 열지 않는다.
+    - Public health check는 `/api/health`를 기준으로 한다.
+    - S30.5는 CloudFront 데모 연동만 다루며, 기존 S26~S30 백엔드 배포 / 재현 / 환경 기준을 대체하지 않는다.
+
+- Verify
+    - CloudFront HTTPS Demo URL 접속 시 프론트 화면이 열린다.
+    - 프론트에서 `/api/health` 호출이 성공한다.
+    - 이메일 로그인 후 access token이 `Authorization: Bearer` header로 후속 API에 전달된다.
+    - 상품 목록 / 상세 조회가 프론트 화면에서 동작한다.
+    - 장바구니 담기 요청이 성공한다.
+    - 주문 생성 요청이 성공한다.
+    - 결제 ready/mock 흐름이 성공한다.
+    - `/api/**` 요청이 CloudFront cache에 의해 잘못 재사용되지 않는다.
+    - `/actuator/**`가 public demo 경로로 노출되지 않는다.
+    - README에 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, demo limitations가 반영되어 있다.
 ---
 
 ## 3. Post-Core Extension Line
