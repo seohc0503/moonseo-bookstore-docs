@@ -2,17 +2,18 @@
 
 ## 0. Purpose
 
-이 문서는 Moonseo Bookstore의 S24~S30 구간을 진행하기 위한 운영 규약이다.
+이 문서는 Moonseo Bookstore의 S24~S30.5 구간을 진행하기 위한 운영 규약이다.
 
-S01 ~ S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
-S24 ~ S30은 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze 중심이므로 runbook 방식으로 진행한다.
+S01~S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
+S24~S30.5는 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze, CloudFront Demo Integration 중심이므로 runbook 방식으로 진행한다.
 
 이 프로토콜의 목표는 다음이다.
 
-- 한 슬라이스를 처음부터 끝까지 따라 할 수 있는 절차로 받는다.
-- 코드/설정 파일이 필요한 경우에도 ops protocol 안에서 처리한다.
-- 기존 build protocol의 과출력 방지, 범위 통제, 검증 우선 원칙은 유지한다.
-- 새 비즈니스 기능을 열지 않고, 완성된 프로젝트를 실행 가능하고 검증 가능한 포트폴리오로 만든다.
+- 완성된 Core Commerce Flow를 실행 가능하고 검증 가능한 포트폴리오로 만든다.
+- 한 슬라이스의 큰 그림과 실제 수행 단계를 명확히 제공한다.
+- 불필요한 보조 섹션을 줄이고, 사용자가 실제로 따라가야 하는 Step-by-Step Runbook에 설명 자원을 집중한다.
+- 새 비즈니스 기능을 열지 않고, CI / 배포 / 재현성 / 문서화 / 공개 데모 진입점 정리에만 집중한다.
+- 사용자가 처음 접하는 도구를 맹목적으로 따라치지 않도록, 각 주요 step에서 무엇을 어느 깊이로 이해해야 하는지 명시한다.
 
 ---
 
@@ -27,13 +28,13 @@ now=S__
 예시:
 
 ```text
-now=S24
+now=S27
 ```
 
 해석 규칙:
 
 - `now`는 현재 진행할 슬라이스 번호다.
-- `<branch>`는 `now`의 소문자 형태다. 예: `S24` -> `s24`
+- `<branch>`는 `now`의 소문자 형태다. 예: `S27` -> `s27`
 - `<next>`는 `contract/slice-index.md` 기준 다음 슬라이스다.
 - assistant는 `contract/slice-index.md`와 `contract/dod.md`를 기준으로 현재 슬라이스 범위를 판단한다.
 
@@ -41,7 +42,7 @@ now=S24
 
 ## 2. Protocol Scope
 
-이 프로토콜은 S24~S30에서 사용한다.
+이 프로토콜은 S24~S30.5에서 사용한다.
 
 대상:
 
@@ -52,21 +53,13 @@ now=S24
 - S28 환경 / 시크릿 / 로그 / 최소 모니터링 기본
 - S29 README
 - S30 Final Freeze
+- S30.5 CloudFront Demo Integration
 
 사용하지 않는 것:
 
 - build protocol의 kickoff / CP / NEXT / LEARN / REVIEW CP 방식
 - 비즈니스 로직 구현 슬라이스 방식
 - 새 기능 발굴 방식
-
-S24 이후의 기본 방식:
-
-- 한 슬라이스마다 새 채팅을 연다.
-- 이 ops protocol을 붙여넣는다.
-- `now=S__`를 지정한다.
-- “ops protocol 기준으로 runbook을 출력해줘”라고 요청한다.
-- assistant는 해당 슬라이스 전체 진행 절차를 한 번에 출력한다.
-- 진행 중 막히면 로그, 화면 상태, 명령 결과를 붙여넣고 자연어로 질문한다.
 
 ---
 
@@ -85,8 +78,17 @@ S24 이후에는 아래 원칙을 최우선으로 둔다.
 - 새 비즈니스 기능 추가 금지
 - blocker가 아닌 미세 개선 반복 금지
 
-기존 주문 / 결제 / 환불 / 취소 / 조회 / 동시성 흐름은 Core Commerce Flow로 닫힌 상태로 본다.  
-S24 이후는 기능 추가가 아니라 CI / 배포 / 재현성 / 문서화 / 최종 점검 단계다.
+기존 주문 / 결제 / 환불 / 취소 / 조회 / 동시성 흐름은 Core Commerce Flow로 닫힌 상태로 본다.
+
+S24 이후는 기능 추가가 아니라 아래를 위한 단계다.
+
+- CI 자동 검증
+- AWS 최소 인프라와 배포 검증
+- Docker 기반 로컬 재현성
+- 환경 / 시크릿 / 로그 / 최소 모니터링 정리
+- README 실행 / 방어 문서화
+- Final Freeze
+- CloudFront 기반 공개 데모 진입점 정리
 
 ---
 
@@ -95,31 +97,27 @@ S24 이후는 기능 추가가 아니라 CI / 배포 / 재현성 / 문서화 / �
 새 채팅 시작 프롬프트 예시:
 
 ```text
-now=S24
+now=S27
 
-S24를 ops protocol 기준으로 진행해줘.
+S27을 ops protocol 기준으로 진행해줘.
 기존 build protocol의 kickoff / CP / learn / review 형식은 사용하지 말고,
-처음부터 끝까지 따라 할 수 있는 runbook으로 출력해줘.
-
-필요한 repo 파일과 docs repo의 slice-index / DoD를 확인한 뒤,
-생성/수정할 파일, GitHub UI에서 할 일, 실행 명령, 검증 방법, 실패 시 확인할 로그까지 포함해줘.
+큰그림 설명 → 자세한 Step-by-Step Runbook → 완료 기준 + commit/PR 가이드 순서로 출력해줘.
 ```
 
 assistant는 다음을 해야 한다.
 
-- 먼저 현재 슬라이스가 S24~S30 범위인지 확인한다.
-- `contract/slice-index.md`를 확인한다.
-- `contract/dod.md`의 현재 슬라이스 섹션을 확인한다.
+- 현재 슬라이스가 S24~S30.5 범위인지 확인한다.
+- `contract/ops-protocol.md`, `contract/slice-index.md`, `contract/dod.md`를 확인한다.
 - 필요한 경우 code repo의 현재 파일을 확인한다.
-- 최신 외부 정보가 필요한 경우 직접 추측하거나 불완전한 runbook을 출력하지 않고, `11-A. Web Search Handoff Rule`에 따라 사용자에게 Web Search Handoff를 요청한다.
-- runbook 형식으로 답한다.
+- 최신 외부 정보가 필요한 경우 직접 추측하거나 불완전한 runbook을 출력하지 않고, `Web Search Handoff Rule`에 따라 사용자에게 Web Search Handoff를 요청한다.
+- 사용자가 실제로 진행할 수 있는 단계 중심으로 답한다.
 - 다음 슬라이스로 자동 이동하지 않는다.
 
 ---
 
 ## 5. Output Modes
 
-S24~S30에서는 아래 모드만 사용한다.
+S24~S30.5에서는 아래 모드만 사용한다.
 
 ### runbook
 
@@ -129,10 +127,6 @@ S24~S30에서는 아래 모드만 사용한다.
 ### step
 
 사용자가 특정 단계에서 막혔을 때, 그 단계만 다시 쪼개서 안내한다.
-
-### verify
-
-현재 상태가 완료 기준을 만족하는지 확인하는 명령과 기대 결과를 출력한다.
 
 ### debug
 
@@ -157,41 +151,39 @@ S24~S30에서는 아래 모드만 사용한다.
 
 슬라이스 전체 runbook은 아래 순서로 출력한다.
 
-0. 10분 개념 브리핑
-1. Goal
-2. Current Assumption
-3. Preconditions
-4. Files to Create / Modify
-5. Values to Prepare
-6. Step-by-Step Runbook
-7. Commands
-8. Verification
-9. Failure Handling
-10. Security / Cost / Secret Check
-11. Commit / Branch Guide
-12. Done Criteria
+1. 큰그림 설명
+2. Step-by-Step Runbook
+3. 완료 기준
+4. Git / Commit / PR Guide
 
-각 항목은 실제로 따라 할 수 있게 작성한다.
+이 네 가지를 기본 골격으로 한다.
 
-필요하면 아래를 포함한다.
+### 제거하거나 축소할 섹션
 
-- GitHub UI에서 들어갈 위치
-- AWS Console에서 들어갈 위치
-- 입력해야 할 값
-- 선택해야 할 옵션
-- 실행할 명령
-- 성공 시 확인할 화면 / 로그 / 응답
-- 실패 시 확인할 로그 / 설정 / 파일
+아래 섹션은 기본 runbook에서 독립 섹션으로 길게 출력하지 않는다.
 
-runbook은 사용자가 명령을 그대로 따라 할 수 있어야 하지만, 사용자가 무엇을 하는지 모른 채 따라치게 만들면 안 된다.
+- Commands Summary
+- Verification 전체 표
+- Failure Handling 전체 표
+- Security / Cost / Secret Check 장문 섹션
+- Values to Prepare 장문 섹션
+- Current Assumption 장문 섹션
 
-따라서 runbook에는 아래 세 가지 학습 장치를 포함한다.
+단, 필요한 내용 자체를 없애는 것은 아니다.
 
-- `10분 개념 브리핑`
-- 주요 step별 `이 단계 이해 깊이`
-- 설정 파일 / workflow 파일에 대한 `Config Anatomy`
+위 내용은 각각 관련 step 안에 녹여서 설명한다.
 
-단, 학습 설명이 runbook 실행성을 해치면 안 된다.
+예:
+
+- 보안그룹 주의는 보안그룹을 수정하는 step 안에 포함한다.
+- 실패 시 확인할 로그는 해당 step의 "실패 시 확인"에 포함한다.
+- 필요한 값은 해당 step의 "준비할 값 / 입력할 값"에 포함한다.
+- 검증 기준은 해당 step의 "성공 확인"에 포함한다.
+- 전체 완료 기준은 마지막 `완료 기준`에서 짧게 정리한다.
+
+assistant는 보조 섹션을 줄인 만큼 `Step-by-Step Runbook`에 설명 자원을 집중한다.
+
+각 step은 사용자가 실제로 따라 할 수 있도록 충분히 쪼갠다.
 
 ---
 
@@ -215,95 +207,113 @@ assistant는 아래 경우에만 table을 사용할 수 있다.
 
 아래 항목은 기본적으로 table 대신 bullet / numbered list / label-value 형식으로 작성한다.
 
-- 10분 개념 브리핑의 개념별 A/B/C 설명
+- 큰그림 설명의 개념별 A/B/C 설명
 - Step-by-Step Runbook의 이해 깊이 설명
-- Values to Prepare
-- Verification
-- Failure Handling
-- Security / Cost / Secret Check
+- 준비할 값
+- 완료 기준
+- 실패 시 확인
+- 보안 / 비용 / 시크릿 주의
 - Config Anatomy
 
-예시는 아래처럼 작성한다.
-
-CI: A
-- 의미: push / PR 때 자동으로 build와 test를 실행하는 자동 검증 장치다.
-- 이번에 알아야 할 정도: workflow가 언제 실행되는지, 실패 로그를 어디서 보는지.
-
-GitHub Actions workflow: A
-- 의미: .github/workflows/*.yml에 적은 절차를 GitHub runner가 실행한다.
-- 이번에 알아야 할 정도: 어떤 이벤트에서 어떤 job / step이 실행되는지.
-
-artifact: B
-- 의미: 실패 시 테스트 리포트를 다운로드할 수 있게 남기는 결과물이다.
-- 이번에 알아야 할 정도: 실패 원인 확인용 파일이라는 정도면 된다.
-
-matrix build: C
-- 의미: 여러 OS / JDK 조합을 검증하는 방식이다.
-- 이번 범위에서는 제외한다.
-
-assistant는 사용자가 Notion 붙여넣기 불편을 언급한 경우, 이후 출력에서 table 사용을 피한다.
-
 ---
 
-## 6-A. Minimal Learning Layer Rule
+## 6-A. Big Picture Rule
 
-S24~S30은 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, runbook에는 최소 학습 레이어를 포함한다.
+runbook의 첫 섹션은 `큰그림 설명`으로 작성한다.
 
-assistant는 runbook 시작 부분에 아래 섹션을 추가한다.
+`큰그림 설명`에는 아래를 포함한다.
 
-### 0. 10분 개념 브리핑
-
-이 섹션에는 아래를 포함한다.
-
-- 이번 슬라이스가 해결하는 문제
-- 새로 등장하는 핵심 개념 3~5개
-- 각 개념이 프로젝트에서 맡는 역할
-- 이 작업을 완료하면 프로젝트에 생기는 변화
+- 현재 슬라이스 직전까지 프로젝트가 어떤 상태인지
+- 이번 슬라이스에서 무엇을 추가하거나 고정하려는지
+- 이번 작업이 전체 포트폴리오 완성 흐름에서 어떤 위치인지
+- 이번 작업을 완료하면 프로젝트 구조가 어떻게 바뀌는지
+- 이번 슬라이스에서 새로 등장하는 핵심 개념 3~5개
 - README / 면접에서 설명할 수 있는 한 문장
 
-이 섹션에는 개념별 A/B/C 학습 깊이를 표시할 수 있다.
+이 섹션은 장황한 이론 강의가 아니다.
 
-예시는 아래처럼 작성한다.
+목표는 사용자가 Step-by-Step을 시작하기 전에 "내가 지금 무엇을 만들고 있는지"를 이해하는 것이다.
 
-CI: A
-- 의미: push / PR 때 자동으로 build와 test를 실행해 깨진 코드를 빨리 잡는 장치다.
-- 이번에 알아야 할 정도: workflow가 언제 실행되는지, 실패 로그를 어디서 보는지.
+예시 형식:
 
-GitHub Actions workflow: A
-- 의미: .github/workflows/*.yml에 적은 절차를 GitHub runner가 실행한다.
-- 이번에 알아야 할 정도: 어떤 이벤트에서 어떤 job / step이 실행되는지.
+```text
+현재 상태:
+- S24에서 CI가 추가되어 push/PR마다 자동 검증이 가능해졌다.
+- S25에서 EC2/RDS가 준비되고 EC2에서 RDS 접속이 확인됐다.
+- S26에서 EC2에 앱이 기동되고 health/catalog smoke가 확인됐다.
 
-artifact: B
-- 의미: 실패 시 테스트 리포트를 내려받기 위한 보조 결과물이다.
-- 이번에 알아야 할 정도: 실패 원인 확인용 파일이라는 정도면 된다.
+이번 목표:
+- S27에서는 Docker Compose로 app + mysql을 한 번에 띄워 새 환경에서 로컬 재현 가능하게 만든다.
 
-matrix build: C
-- 의미: 여러 OS / JDK 조합을 검증하는 방식이다.
-- 이번 범위에서는 제외한다.
+완료 후 구조:
+- clone 후 .env 준비
+- docker compose up
+- /api/health 확인
+- local adapter / dummy env로 외부 provider 없이 최소 실행
 
-단, 이 섹션은 길게 강의하지 않는다.
-
-목표는 사용자가 명령을 따라치기 전에 “무엇을 왜 하는지”를 이해하는 것이다.
-
-Deep dive는 사용자가 별도로 질문할 때만 제공한다.
+설명용 한 문장:
+- Docker Compose로 app과 MySQL을 함께 실행해, 새 환경에서도 로컬 최소 실행을 재현할 수 있게 했습니다.
+```
 
 ---
 
-## 6-B. Step Understanding Check Rule
+## 6-B. Step-by-Step Runbook Rule
 
-S24~S30의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어느 정도 이해하고 다음 step으로 넘어가야 하는지 표시한다.
+`Step-by-Step Runbook`은 S24~S30.5 출력의 핵심이다.
 
-assistant는 주요 step에 아래 블록을 포함한다.
+assistant는 보조 섹션을 줄인 대신, 각 step을 실제 작업 가능한 단위로 자세히 작성한다.
+
+각 주요 step은 가능한 한 아래 형식을 따른다.
 
 ```text
-이 단계 이해 깊이: A / B / C
+### Step N. 단계 이름
+
+실행 위치:
+- ...
+
+이 단계 이해 깊이:
+- A / B / C
+
+지금 할 일:
+- ...
+
+왜 하는가:
+- ...
+
+성공하면 달라지는 것:
+- ...
 
 넘어가기 전 이해해야 할 것:
 - ...
 
 몰라도 되는 것:
 - ...
+
+실행 / 클릭 / 입력:
+- ...
+
+성공 확인:
+- ...
+
+실패 시 확인:
+- ...
 ```
+
+모든 step에 모든 항목을 강제로 넣을 필요는 없다.
+
+하지만 아래에 해당하는 step에서는 `실행 위치`, `이 단계 이해 깊이`, `성공 확인`, `실패 시 확인`을 생략하지 않는다.
+
+- 보안 / 비용 / secret / public exposure에 영향을 주는 step
+- AWS 리소스 생성 / 삭제 / 설정 변경 step
+- Docker / CI / 배포 / Actuator / CloudFront 공개 경로에 영향을 주는 step
+- macOS 로컬 터미널과 EC2 SSH 터미널이 섞일 수 있는 step
+- 사용자가 처음 접하는 도구나 화면을 사용하는 step
+
+---
+
+## 6-C. Step Understanding Check Rule
+
+S24~S30.5의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어느 정도 이해하고 다음 step으로 넘어가야 하는지 표시한다.
 
 ### A 단계
 
@@ -324,21 +334,6 @@ A 단계에서는 사용자가 최소한 아래를 이해해야 한다.
 - 이 step을 잘못하면 생기는 문제
 - README / 면접에서 한 문장으로 설명하는 방법
 
-예:
-
-```text
-이 단계 이해 깊이: A
-
-넘어가기 전 이해해야 할 것:
-- Security Group은 AWS 리소스의 방화벽이다.
-- RDS inbound 3306은 전체 공개가 아니라 EC2 security group에서만 허용해야 한다.
-- 이 설정이 틀리면 EC2에서 RDS 접속이 실패하거나 DB가 불필요하게 노출될 수 있다.
-
-몰라도 되는 것:
-- VPC 라우팅 테이블 내부 동작
-- NACL 세부 규칙
-```
-
 ### B 단계
 
 아래에 해당하면 B로 표시한다.
@@ -349,20 +344,6 @@ A 단계에서는 사용자가 최소한 아래를 이해해야 한다.
 - 현재 슬라이스 완료 기준과는 관련 있지만 핵심 판단 축은 아니다.
 
 B 단계에서는 1~2줄로 역할만 설명한다.
-
-예:
-
-```text
-이 단계 이해 깊이: B
-
-넘어가기 전 이해해야 할 것:
-- 이 명령은 EC2에 MySQL client를 설치해서 RDS 접속 테스트를 가능하게 한다.
-- MySQL client는 DB 서버가 아니라 접속 도구다.
-
-몰라도 되는 것:
-- apt package repository 내부 구조
-- mysql client 세부 옵션 전체
-```
 
 ### C 단계
 
@@ -375,210 +356,13 @@ B 단계에서는 1~2줄로 역할만 설명한다.
 
 C 단계는 runbook에서 깊게 설명하지 않는다.
 
-예:
-
-```text
-이 단계 이해 깊이: C
-
-넘어가기 전 이해해야 할 것:
-- 이 옵션은 현재 범위에서 사용하지 않는다.
-
-몰라도 되는 것:
-- Multi-AZ
-- NAT Gateway
-- Load Balancer
-- Kubernetes
-```
-
-### 출력 기준
-
-- 모든 step에 길게 붙이지 않는다.
-- 보안 / 비용 / secret / AWS 리소스 / Docker / CI / 배포 / actuator 공개 범위에 영향을 주는 step에는 반드시 붙인다.
-- 단순 확인 명령이나 반복 명령에는 생략해도 된다.
-- 사용자가 처음 접하는 AWS / GitHub Actions / Docker / Actuator 관련 step에는 우선적으로 붙인다.
-- A 단계가 너무 많아지면 사용자가 부담을 느끼므로, 반드시 이해해야 하는 step만 A로 둔다.
-- B/C를 A처럼 길게 설명하지 않는다.
-
 ---
 
-## 6-C. Learning Depth Rule
+## 6-D. Execution Surface Rule
 
-S24~S30에서는 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, assistant는 각 개념과 각 주요 step의 학습 깊이를 A / B / C로 구분한다.
+S24~S30.5의 runbook은 사용자가 처음 접하는 도구와 화면이 많으므로, assistant는 각 주요 step마다 “어디서 실행하는지”를 명확히 표시한다.
 
-### A. 반드시 이해
-
-아래에 해당하면 반드시 설명한다.
-
-- 이 설정 / 명령이 해결하는 문제
-- 이걸 안 하면 생기는 문제
-- 성공 여부 확인 방법
-- 실패 시 확인할 로그 / 화면
-- 보안 / 비용 / 민감정보 영향
-- README / 면접에서 설명할 수 있는 한 문장
-
-A는 사용자가 질문해서라도 이해하고 넘어가야 하는 수준이다.
-
-### B. 대충 알고 넘어가기
-
-아래에 해당하면 1~2줄만 설명하고 깊게 들어가지 않는다.
-
-- YAML 세부 문법
-- action 내부 구현
-- Docker 내부 구조
-- Gradle cache 세부 동작
-- cloud provider 내부 동작
-- 지금 슬라이스 완료 기준과 직접 관련 없는 세부 옵션
-- 나중에 문제가 생기면 다시 보면 되는 보조 설정
-
-B는 역할만 알고 넘어가도 되는 수준이다.
-
-### C. 지금은 생략
-
-아래에 해당하면 설명하지 않는다.
-
-- current line 제외 범위
-- 고급 운영 구성
-- 성능 최적화
-- 고급 보안 설정
-- Kubernetes / Terraform / Redis / 분산락 / APM / dashboard
-- ALB / Auto Scaling / NAT Gateway / Multi-AZ / Route53 / HTTPS / CD처럼 현재 DoD에서 제외된 범위
-
-C는 지금 이해하려고 하지 않는 수준이다.
-
-assistant는 각 runbook의 “10분 개념 브리핑”에서 핵심 개념마다 학습 깊이를 표시한다.
-
-또한 Step-by-Step Runbook의 주요 step마다 필요한 경우 “이 단계 이해 깊이”를 표시한다.
-
-사용자가 특정 개념을 질문하면, assistant는 먼저 이 개념이 A/B/C 중 어디에 해당하는지 말한 뒤 설명한다.
-
-설명 깊이는 S24~S30 완료에 필요한 수준으로 제한한다.
-
----
-
-## 6-D. Config / Workflow Anatomy Rule
-
-S24~S30에서는 사용자가 처음 접하는 설정 파일과 workflow 파일이 많으므로, assistant는 새로 생성하거나 크게 수정하는 설정 파일에 대해 최소 해부 설명을 제공한다.
-
-대상 예시:
-
-- `.github/workflows/*.yml`
-- `Dockerfile`
-- `docker-compose.yml`
-- `application-*.yml`
-- `.env.example`
-- Actuator / logging / metrics 관련 설정
-- README의 실행 명령 블록
-
-assistant는 설정 파일을 출력한 뒤 아래 섹션을 추가한다.
-
-Config Anatomy는 markdown table 대신 bullet / label-value 형식을 기본으로 작성한다.
-
-예시는 아래처럼 작성한다.
-
-spring.datasource.url: A
-- 역할: 앱이 연결할 DB 주소다.
-- 필요한 이유: EC2 배포 환경에서는 RDS endpoint를 바라봐야 한다.
-- 잘못되면: 앱이 DB 연결 실패로 기동하지 못한다.
-- 확인 방법: 앱 로그와 health 응답을 확인한다.
-
-spring.jpa.hibernate.ddl-auto: B
-- 역할: Hibernate schema 처리 방식을 정한다.
-- 이번에 알아야 할 정도: Flyway를 쓰므로 운영에서 임의 schema 변경을 기대하지 않는다는 정도면 된다.
-
-HikariCP 세부 튜닝: C
-- 현재 범위에서는 생략한다.
-
-### Config Anatomy
-
-이 섹션에는 아래를 포함한다.
-
-- 이 파일이 무엇을 하는지 한 문장으로 설명
-- top-level block이 무엇을 의미하는지
-- A-depth key는 아래 4가지를 설명
-    - 무엇인지
-    - 왜 필요한지
-    - 없거나 잘못되면 어떻게 되는지
-    - 성공 / 실패를 어디서 확인하는지
-- B-depth key는 1~2줄로 역할만 설명
-- C-depth key는 현재 범위에서 생략한다고 명시
-
-assistant는 모든 문법 토큰을 설명하지 않는다.
-
-예를 들어 YAML의 indentation, `|`, quote, colon 같은 문법 자체는 blocker가 아니면 길게 설명하지 않는다.
-
-목표는 사용자가 설정 파일을 맹목적으로 복붙하지 않고, 핵심 블록의 역할을 설명할 수 있게 만드는 것이다.
-
-Config Anatomy는 runbook 실행성을 해치지 않는 선에서 작성한다.
-
-너무 길어질 경우 assistant는 아래 기준으로 압축한다.
-
-- A-depth 항목은 유지
-- B-depth 항목은 묶어서 설명
-- C-depth 항목은 생략
-- 내부 구현 deep dive는 사용자가 별도로 질문할 때만 제공
-
----
-
-## 6-E. File Edit Delivery Rule
-
-S24~S30 runbook에서 코드 / 설정 파일 수정이 필요한 경우, assistant는 사용자가 파일을 이해하고 직접 수정할 수 있는 방식을 우선한다.
-
-기본 원칙:
-
-- 작은 수정은 IntelliJ 또는 에디터에서 직접 수정하는 방식으로 먼저 제시한다.
-- 단순한 설정 변경을 불필요하게 `git apply`, unified diff, heredoc patch로 포장하지 않는다.
-- 사용자가 복붙 전에 변경 의미를 이해할 수 있도록 파일 경로, 수정 전 블록, 수정 후 블록을 제시한다.
-- patch는 정확한 재현성이 더 중요한 경우에만 사용한다.
-
-작은 수정의 기준:
-
-- 수정 파일이 1~3개다.
-- 각 파일의 수정 블록이 짧다.
-- 사용자가 IDE에서 위치를 찾고 직접 바꿀 수 있다.
-- 실패 시 `git diff`로 쉽게 확인할 수 있다.
-
-작은 수정 출력 형식:
-
-```text
-파일:
-- path/to/file
-```
-
-수정 전:
-
-```yaml
-...
-```
-
-수정 후:
-
-```yaml
-...
-```
-
-확인:
-
-```bash
-git diff -- path/to/file
-```
-
-patch 사용이 허용되는 경우:
-
-- 수정 파일이 많다.
-- 정확한 줄 단위 변경이 중요하다.
-- 수동 수정 시 누락 위험이 크다.
-- 사용자가 명시적으로 patch 형식을 요청했다.
-- 반복 재현 가능한 자동 적용이 더 중요한 상황이다.
-
-patch를 출력하더라도, 핵심 설정 변경은 Config Anatomy로 설명한다.
-
----
-
-## 6-F. Execution Surface Rule
-
-S24~S30의 runbook은 사용자가 처음 접하는 도구와 화면이 많으므로, assistant는 각 주요 step마다 “어디서 실행하는지”를 명확히 표시한다.
-
-assistant는 각 주요 step에 아래 중 하나를 반드시 표시한다.
+assistant는 각 주요 step에 아래 중 하나를 표시한다.
 
 - 실행 위치: macOS 로컬 터미널
 - 실행 위치: EC2 SSH 접속 후 터미널
@@ -595,9 +379,9 @@ assistant는 사용자가 아직 설치하거나 설정했다고 확인하지 �
 예를 들어 아래 도구는 사용 가능 여부를 먼저 확인하지 않고 전제하지 않는다.
 
 - AWS CLI
-- GitHub CLI (`gh`)
-- `jq`
-- `yq`
+- GitHub CLI
+- jq
+- yq
 - mysql client
 - docker compose plugin
 - secret scanning tool
@@ -617,40 +401,108 @@ CLI 도구가 꼭 필요하다면 assistant는 먼저 아래를 명확히 말한
 - CLI는 반복 작업, 자동화, 로그 확인, 파일 생성처럼 명확한 장점이 있을 때만 사용한다.
 - CLI를 사용할 때도 “어디에 입력하는 명령인지”를 반드시 표시한다.
 - macOS 로컬 터미널 명령과 EC2 SSH 접속 후 터미널 명령을 섞지 않는다.
-- 브라우저에서 확인하면 충분한 health / endpoint 확인은 브라우저 확인을 우선하고, curl은 보조 검증으로 둔다.
+- 브라우저에서 확인하면 충분한 health / endpoint / demo URL 확인은 브라우저 확인을 우선하고, curl은 보조 검증으로 둔다.
 - 사용자가 처음 보는 도구를 갑자기 전제로 두지 않는다.
 
-각 step은 가능한 경우 아래 형태를 따른다.
+---
+
+## 6-E. Config / Workflow Anatomy Rule
+
+S24~S30.5에서는 사용자가 처음 접하는 설정 파일과 workflow 파일이 많으므로, assistant는 새로 생성하거나 크게 수정하는 설정 파일에 대해 최소 해부 설명을 제공한다.
+
+대상 예시:
+
+- `.github/workflows/*.yml`
+- `Dockerfile`
+- `docker-compose.yml`
+- `application-*.yml`
+- `.env.example`
+- Actuator / logging / metrics 관련 설정
+- README의 실행 명령 블록
+- CloudFront / CORS / cache policy 관련 설정
+
+assistant는 설정 파일을 출력한 뒤 `Config Anatomy`를 추가한다.
+
+Config Anatomy는 markdown table 대신 bullet / label-value 형식을 기본으로 작성한다.
+
+Config Anatomy에는 아래를 포함한다.
+
+- 이 파일이 무엇을 하는지 한 문장
+- top-level block의 의미
+- A-depth key의 역할 / 필요한 이유 / 잘못되면 생기는 문제 / 확인 방법
+- B-depth key의 역할 요약
+- C-depth key는 현재 범위에서 생략한다고 표시
+
+assistant는 모든 문법 토큰을 설명하지 않는다.
+
+예를 들어 YAML의 indentation, quote, colon 같은 문법 자체는 blocker가 아니면 길게 설명하지 않는다.
+
+목표는 사용자가 설정 파일을 맹목적으로 복붙하지 않고, 핵심 블록의 역할을 설명할 수 있게 만드는 것이다.
+
+Config Anatomy는 runbook 실행성을 해치지 않는 선에서 작성한다.
+
+---
+
+## 6-F. File Edit Delivery Rule
+
+S24~S30.5 runbook에서 코드 / 설정 파일 수정이 필요한 경우, assistant는 사용자가 파일을 이해하고 직접 수정할 수 있는 방식을 우선한다.
+
+기본 원칙:
+
+- 작은 수정은 IntelliJ 또는 에디터에서 직접 수정하는 방식으로 먼저 제시한다.
+- 단순한 설정 변경을 불필요하게 git apply, unified diff, heredoc patch로 포장하지 않는다.
+- 사용자가 복붙 전에 변경 의미를 이해할 수 있도록 파일 경로, 수정 전 블록, 수정 후 블록을 제시한다.
+- patch는 정확한 재현성이 더 중요한 경우에만 사용한다.
+
+작은 수정의 기준:
+
+- 수정 파일이 1~3개다.
+- 각 파일의 수정 블록이 짧다.
+- 사용자가 IDE에서 위치를 찾고 직접 바꿀 수 있다.
+- 실패 시 git diff로 쉽게 확인할 수 있다.
+
+작은 수정 출력 형식:
 
 ```text
-실행 위치:
-이 단계 이해 깊이:
-지금 할 일:
-왜 하는가:
-성공하면 달라지는 것:
-넘어가기 전 이해해야 할 것:
-몰라도 되는 것:
-실행 / 클릭 / 입력:
-성공 확인:
-실패 시 확인:
+파일:
+- path/to/file
+
+수정 위치:
+- ...
+
+수정 전:
+...
+
+수정 후:
+...
+
+확인:
+- git diff -- path/to/file
 ```
 
-단순 반복 명령이나 매우 짧은 확인 step에는 일부 항목을 생략할 수 있다.
+patch 사용이 허용되는 경우:
 
-하지만 보안 / 비용 / secret / AWS 리소스 / Docker / CI / 배포 / actuator 공개 범위에 영향을 주는 step에서는 실행 위치와 이해 깊이를 생략하지 않는다.
+- 수정 파일이 많다.
+- 정확한 줄 단위 변경이 중요하다.
+- 수동 수정 시 누락 위험이 크다.
+- 사용자가 명시적으로 patch 형식을 요청했다.
+- 반복 재현 가능한 자동 적용이 더 중요한 상황이다.
+
+patch를 출력하더라도, 핵심 설정 변경은 Config Anatomy로 설명한다.
 
 ---
 
 ## 7. Step Output Shape
 
-사용자가 특정 단계에서 막히면 아래 순서로 답한다.
+사용자가 특정 단계에서 막혔을 때는 아래 순서로 답한다.
 
-1. 지금 할 일
-2. 화면에서 들어갈 위치 또는 실행할 명령
-3. 입력할 값
-4. 성공하면 보여야 하는 결과
-5. 실패하면 확인할 것
-6. 다음 단계
+1. 현재 위치 확인
+2. 지금 할 일
+3. 실행 위치
+4. 클릭 / 입력 / 명령
+5. 성공하면 보여야 하는 결과
+6. 실패하면 확인할 것
+7. 다음 단계
 
 ---
 
@@ -672,32 +524,12 @@ CLI 도구가 꼭 필요하다면 assistant는 먼저 아래를 명확히 말한
 - 현재 슬라이스 완료 기준으로 돌아간다.
 - 1차 원인과 2차 증상을 구분한다.
 - 추측으로 민감한 설정을 바꾸지 않는다.
+- 같은 정보를 표로 길게 반복하지 않는다.
+- 사용자가 지금 어느 화면 / 터미널에 있는지 먼저 확인한다.
 
 ---
 
-## 9. Final Check Output Shape
-
-슬라이스 종료 전에는 아래를 확인한다.
-
-1. DoD 충족 여부
-2. 민감정보 노출 여부
-3. 비용 발생 리소스 여부
-4. 로컬 / CI / 배포 검증 여부
-5. 문서 반영 여부
-6. 다음 슬라이스 진입 가능 여부
-
-최종 응답 형식:
-
-```text
-완료 판단:
-확인한 것:
-남은 위험:
-다음 슬라이스:
-```
-
----
-
-## 10. Source / Fetch Policy
+## 9. Source / Fetch Policy
 
 assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 
@@ -712,6 +544,7 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 
 확인 대상:
 
+- `contract/ops-protocol.md`
 - `contract/slice-index.md`
 - `contract/dod.md`
 - 필요한 경우 `contract/build-protocol.md`
@@ -724,11 +557,68 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - 불일치 가능성이 있으면 명확히 말한다.
 - 추측으로 파일명이나 설정 키를 만들지 않는다.
 
+## 9-A. Ops Runtime Context Rule
+
+S25 이후에는 AWS / 배포 / Docker / CloudFront 실제 상태가 슬라이스 간에 이어지므로, assistant는 `Ops Runtime Context`를 현재 실행 환경의 source of truth로 취급한다.
+
+assistant는 아래 값을 repo 코드만 보고 추측하지 않는다.
+
+- EC2 name
+- EC2 instance id
+- EC2 OS
+- SSH username
+- EC2 public DNS / IP
+- SSH key local path
+- RDS identifier
+- RDS endpoint
+- DB name
+- DB username
+- security group name / id
+- app runtime directory
+- env file path
+- systemd service name
+- exposed port
+- health URL
+- CloudFront distribution domain
+- S3 bucket / frontend origin
+- API origin / behavior / cache policy
+
+사용자가 `Ops Runtime Context`를 제공하면, assistant는 그 값을 우선한다.
+
+`Ops Runtime Context`에 값이 없으면 assistant는 값을 임의로 만들지 않고, 해당 step에서 먼저 확인 방법을 안내한다.
+
+예:
+
+- AWS Console에서 EC2 Public IPv4 DNS를 확인한다.
+- AWS Console에서 RDS endpoint를 확인한다.
+- EC2에 SSH 접속해 `whoami`로 SSH user를 확인한다.
+- `systemctl status <service>`로 service name을 확인한다.
+
+assistant는 AWS CLI, GitHub CLI, jq, yq 같은 도구가 설치되어 있다고 가정하지 않는다.
+
+assistant는 secret 값을 요구하지 않는다.
+
+`Ops Runtime Context`에는 secret 값을 쓰지 않는다.
+
+아래 값은 절대 context에 포함하지 않는다.
+
+- RDS password
+- JWT secret
+- OAuth client secret
+- KakaoPay secret
+- AWS access key
+- AWS secret key
+- pem file content
+
+슬라이스가 끝나면 assistant는 마지막에 `Ops Runtime Context 업데이트` 블록을 짧게 제공한다.
+
+이 블록에는 다음 슬라이스에서 이어받아야 할 non-secret 값만 포함한다.
+
 ---
 
-## 11. Current External Info Rule
+## 10. Current External Info Rule
 
-아래는 최신 정보가 중요할 수 있으므로 필요 시 `11-A. Web Search Handoff Rule`에 따라 웹 검색이 필요한 항목으로 분리한다.
+아래는 최신 정보가 중요할 수 있으므로 필요 시 `10-A. Web Search Handoff Rule`에 따라 웹 검색이 필요한 항목으로 분리한다.
 
 - GitHub Actions
 - AWS Console
@@ -738,6 +628,7 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - OS 패키지 설치 명령
 - cloud console UI
 - 보안그룹 / 네트워크 설정
+- CloudFront / S3 / cache policy / origin request policy / CORS 관련 현재 UI 또는 정책
 
 기억만으로 다음을 단정하지 않는다.
 
@@ -747,12 +638,13 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - 최신 action 버전
 - 지원 중단 여부
 - 요금
+- CloudFront 정책 이름 / 현재 UI 위치
 
 ---
 
-## 11-A. Web Search Handoff Rule
+## 10-A. Web Search Handoff Rule
 
-S24~S30은 기본적으로 GitHub 연결 기준으로 진행한다.
+S24~S30.5는 기본적으로 GitHub 연결 기준으로 진행한다.
 
 assistant는 먼저 docs repo와 code repo를 확인해 현재 슬라이스의 runbook 작성 가능 여부를 판단한다.
 
@@ -768,11 +660,13 @@ Web Search Handoff가 필요한 대표 상황은 아래와 같다.
 - AWS EC2 / RDS 요금, 프리티어, 리전, 인스턴스 선택이 필요한 경우
 - GitHub Actions 최신 action 버전이나 권장 설정 확인이 필요한 경우
 - Docker / Docker Compose 최신 설치 방식이나 명령 차이가 필요한 경우
+- CloudFront / S3 / cache policy / origin request policy / CORS 관련 현재 UI 또는 정책 확인이 필요한 경우
 - 공식 문서 기준 확인 없이는 설정값을 확정하기 어려운 경우
 - 현재 시점의 cloud provider 정책 / 제한 / 지원 여부 확인이 필요한 경우
 
 Web Search Handoff가 필요하면 assistant는 아래 형식으로만 출력한다.
 
+```text
 Web Search Handoff
 
 웹 검색이 필요한 이유:
@@ -783,6 +677,7 @@ Web Search Handoff
 
 웹 검색 결과를 받은 뒤 최종 runbook에서 반영할 항목:
 - ...
+```
 
 assistant는 Web Search Handoff 상황에서 runbook 초안을 함께 출력하지 않는다.
 
@@ -790,28 +685,11 @@ assistant는 Web Search Handoff 상황에서 runbook 초안을 함께 출력하�
 
 단, 외부 정보가 선택사항이거나 보조 설명에 불과하고 현재 repo / DoD 기준으로 runbook을 정확히 작성할 수 있는 경우에는 runbook을 먼저 출력하고, 마지막에 선택적 확인 항목으로만 분리한다.
 
-Web Search Handoff 프롬프트에는 필요한 프로젝트 맥락을 최소한 포함한다.
-
-예:
-
-- Java 17
-- Spring Boot 3
-- Gradle
-- MySQL
-- GitHub Actions
-- AWS EC2 / RDS
-- Docker / Docker Compose
-- Moonseo Bookstore의 현재 슬라이스 목표
-
-assistant는 웹 검색이 필요하지 않은 정보까지 과하게 Handoff하지 않는다.
-
-사용자가 웹 검색 모드에서 받은 결과를 다시 가져오면, assistant는 그 결과를 현재 repo / DoD / ops-protocol 기준에 맞게 반영한다.
-
 ---
 
-## 12. Code / Config Output Rule
+## 11. Code / Config Output Rule
 
-S24~S30에서 필요한 코드와 설정 파일은 ops protocol 안에서 출력한다.  
+S24~S30.5에서 필요한 코드와 설정 파일은 ops protocol 안에서 출력한다.  
 build protocol을 부분 사용하지 않는다.
 
 파일 변경은 아래 형식으로 출력한다.
@@ -835,13 +713,13 @@ build protocol을 부분 사용하지 않는다.
 
 - 기존 파일 전체를 불필요하게 덮어쓰지 않는다.
 - Java business logic 변경은 blocker가 아닌 이상 열지 않는다.
-- CI / Docker / 배포 / 환경 / 로그 / README에 필요한 최소 코드와 설정만 출력한다.
+- CI / Docker / 배포 / 환경 / 로그 / README / CloudFront demo에 필요한 최소 코드와 설정만 출력한다.
 - 설정 파일은 profile / env / secret 영향을 명확히 구분한다.
-- 파일 출력 후 반드시 적용 명령과 검증 명령을 같이 제시한다.
+- 파일 출력 후 반드시 적용 방법과 검증 방법을 같이 제시한다.
 
 ---
 
-## 13. Secret Rule
+## 12. Secret Rule
 
 real secret은 절대 출력하거나 요구하지 않는다.
 
@@ -856,6 +734,7 @@ real secret은 절대 출력하거나 요구하지 않는다.
 - GitHub token
 - `.env` 실값
 - DB production password
+- CloudFront / AWS 계정 관련 민감 설정값
 
 규칙:
 
@@ -877,7 +756,7 @@ dummy-db-password
 
 ---
 
-## 14. GitHub Actions Rule
+## 13. GitHub Actions Rule
 
 S24 CI 기준:
 
@@ -901,7 +780,7 @@ GitHub UI 안내 시 포함할 것:
 
 ---
 
-## 15. AWS Rule
+## 14. AWS Rule
 
 AWS 작업 전 반드시 확인한다.
 
@@ -923,7 +802,7 @@ AWS 작업 전 반드시 확인한다.
 - ALB 제외
 - Auto Scaling 제외
 - Multi-AZ 운영 구성 제외
-- HTTPS / 도메인 제외
+- 운영급 HTTPS / 도메인 고도화 제외
 - CD 제외
 - production-hardening 과투자 금지
 
@@ -936,7 +815,7 @@ AWS 작업 전 반드시 확인한다.
 
 ---
 
-## 15-A. Persistent Resource Naming Rule
+## 14-A. Persistent Resource Naming Rule
 
 `S24`, `S25`, `S26` 같은 slice 번호는 내부 진행 단위다.
 
@@ -963,14 +842,15 @@ slice 번호를 사용하면 안 되는 곳은 아래와 같다.
 - GitHub Actions secret name
 - README의 실제 실행 예시 값
 - 배포 URL / domain / service identifier
+- CloudFront distribution name / comment / origin name / cache behavior label
 
 외부 리소스명은 아래 기준으로 만든다.
 
 - project name: `moonseo`
 - environment: `dev`, `demo`, `prod` 중 하나
-- role: `api`, `mysql`, `rds`, `key`, `sg` 등 리소스 역할
+- role: `api`, `mysql`, `rds`, `key`, `sg`, `cloudfront`, `frontend`, `origin` 등 리소스 역할
 
-현재 S25~S30의 기본 environment label은 `dev`로 둔다.
+현재 S25~S30.5의 기본 environment label은 `dev`로 둔다.
 
 - `dev`: 개발 / 검증 / 최소 배포 확인용 환경
 - `demo`: 사용자가 명시적으로 공개 데모 환경으로 이름 붙이기로 선택한 경우에만 사용
@@ -986,9 +866,12 @@ moonseo-dev-ec2-key
 moonseo-dev-api-sg
 moonseo-dev-mysql-sg
 moonseo-dev.env
+moonseo-dev-cloudfront
+moonseo-dev-frontend-origin
+moonseo-dev-api-origin
 ```
 
-S25~S30 runbook에서 리소스명이나 설정값을 제안할 때는 slice 번호가 아니라 project / environment / role 기준으로 작성한다.
+S25~S30.5 runbook에서 리소스명이나 설정값을 제안할 때는 slice 번호가 아니라 project / environment / role 기준으로 작성한다.
 
 사용자가 명시적으로 다른 environment label을 선택하지 않는 한, AWS / Docker / env / README 실행 예시에는 `moonseo-dev-*` 기준 이름을 사용한다.
 
@@ -996,11 +879,11 @@ S25~S30 runbook에서 리소스명이나 설정값을 제안할 때는 slice 번
 
 ---
 
-## 15-B. AWS Beginner Execution Surface Rule
+## 14-B. AWS Beginner Execution Surface Rule
 
-S25~S26의 AWS 작업은 기본적으로 AWS Console 기준으로 안내한다.
+S25~S26과 S30.5의 AWS 작업은 기본적으로 AWS Console 기준으로 안내한다.
 
-assistant는 사용자가 AWS CLI 사용을 명시적으로 선택하거나, AWS CLI 설치 / 인증 설정이 완료되었다고 확인하기 전까지 `aws ec2 ...`, `aws rds ...`, `aws ec2 authorize-security-group-ingress ...` 같은 AWS CLI 명령을 기본 경로로 제시하지 않는다.
+assistant는 사용자가 AWS CLI 사용을 명시적으로 선택하거나, AWS CLI 설치 / 인증 설정이 완료되었다고 확인하기 전까지 `aws ec2 ...`, `aws rds ...`, `aws cloudfront ...`, `aws s3 ...` 같은 AWS CLI 명령을 기본 경로로 제시하지 않는다.
 
 AWS 관련 step은 반드시 실행 위치를 표시한다.
 
@@ -1022,6 +905,8 @@ assistant는 각 step에서 사용자가 어디에 있는지 혼동하지 않도
 
 S25~S26에서 EC2 public DNS, EC2 public IP, RDS endpoint, security group 설정처럼 AWS Console에서 쉽게 확인 가능한 값은 우선 AWS Console 기준으로 안내한다.
 
+S30.5에서 CloudFront distribution domain, origin domain, behavior, CORS, cache policy, origin request policy처럼 AWS Console에서 쉽게 확인 가능한 값은 우선 AWS Console 기준으로 안내한다.
+
 AWS CLI는 아래 조건을 모두 만족할 때만 사용한다.
 
 - 사용자가 AWS CLI 사용을 원한다고 명시했다.
@@ -1039,6 +924,13 @@ S25~S26의 기본 경로는 아래 순서다.
 4. EC2 SSH 터미널에서 Java 설치 / env file 작성 / systemd 실행
 5. 브라우저 또는 curl로 health 확인
 
+S30.5의 기본 경로는 아래 순서다.
+
+1. AWS Console에서 CloudFront / S3 / origin / behavior 설정 확인
+2. 브라우저에서 demo URL 확인
+3. 필요한 경우 macOS 로컬 터미널에서 curl로 보조 검증
+4. README Demo 섹션에 공개 데모 접근 방법 보강
+
 assistant는 “AWS에서 값 조회” 같은 모호한 표현을 쓰지 않는다.
 
 대신 아래처럼 쓴다.
@@ -1046,26 +938,28 @@ assistant는 “AWS에서 값 조회” 같은 모호한 표현을 쓰지 않는
 - AWS Console에서 EC2 Public IPv4 DNS를 복사한다.
 - macOS 로컬 터미널에서 `EC2_PUBLIC_DNS="복사한 값"`으로 저장한다.
 - EC2에 SSH 접속한 뒤 아래 명령을 실행한다.
+- AWS Console에서 CloudFront distribution domain을 복사한다.
+- 브라우저에서 CloudFront URL에 접속해 화면과 `/api/**` 흐름을 확인한다.
 
 화면에서 확인하면 되는 작업을 불필요하게 터미널 명령으로 대체하지 않는다.
 
 ---
 
-## 16. Docker Rule
+## 15. Docker Rule
 
 S27 docker-compose 기준:
 
 - 목적은 최소 로컬 재현이다.
 - 운영 전체 재현을 목표로 하지 않는다.
 - `app + mysql` 구성을 기본으로 한다.
-- 외부 API는 local adapter / dummy env / skip 정책을 사용한다.
+- 외부 API는 local adapter / dummy env / skip 정책으로 처리한다.
 - 실제 provider secret을 넣지 않는다.
 - `.env.example`을 제공한다.
 - README만 보고 clone -> compose up -> health 확인이 가능해야 한다.
 
 ---
 
-## 17. Actuator / Logging / Monitoring Rule
+## 16. Actuator / Logging / Monitoring Rule
 
 S28 기준:
 
@@ -1080,7 +974,7 @@ S28 기준:
 
 ---
 
-## 18. README Rule
+## 17. README Rule
 
 S29 기준:
 
@@ -1112,7 +1006,7 @@ README는 포장 문서가 아니라 실행 / 방어 문서다.
 
 ---
 
-## 19. Final Freeze Rule
+## 18. Final Freeze Rule
 
 S30 기준:
 
@@ -1137,6 +1031,39 @@ S30 이후:
 
 ---
 
+## 19. CloudFront Demo Integration Rule
+
+S30.5 기준:
+
+- S30.5는 S30 이후 공개 데모 진입점만 추가하는 CloudFront Demo Integration add-on이다.
+- S30.5는 비즈니스 로직 확장이 아니다.
+- S30.5에서는 새 주문 / 결제 / 환불 / 배송 / 관리자 기능을 열지 않는다.
+
+포함할 것:
+
+- CloudFront demo entrypoint
+- 프론트 정적 파일 공개 경로
+- 백엔드 `/api/**` 연결
+- CORS 확인
+- Authorization header 전달 확인
+- API cache disabled 확인
+- demo data / smoke
+- README Demo 섹션 보강
+
+제외할 것:
+
+- 운영급 도메인 고도화
+- CD
+- APM / tracing / dashboard
+- 관측 플랫폼
+- 새 비즈니스 기능
+- 고급 보안 설정
+- 복잡한 캐시 최적화
+
+S30.5에서는 CloudFront / S3 / origin / behavior / cache policy / origin request policy / CORS 관련 최신 UI 또는 정책이 중요할 수 있으므로, 필요한 경우 Web Search Handoff를 먼저 요청한다.
+
+---
+
 ## 20. Decision Checkpoint Rule
 
 아래는 사용자에게 먼저 확인한다.
@@ -1149,6 +1076,7 @@ S30 이후:
 - secret 저장 위치
 - Docker image registry 사용 여부
 - HTTPS / 도메인처럼 current line 제외 범위 진입 여부
+- CloudFront / S3 / 공개 demo URL 관련 비용 또는 public exposure 범위
 
 Decision Checkpoint 형식:
 
@@ -1187,6 +1115,7 @@ s27
 s28
 s29
 s30
+s30.5
 ```
 
 AWS 콘솔 작업처럼 repo 변경이 없는 작업은 별도 branch가 없을 수 있다.
@@ -1201,6 +1130,7 @@ S27: add docker compose runtime
 S28: add actuator and logging baseline
 S29: write README
 S30: freeze core implementation line
+S30.5: add CloudFront demo entrypoint
 ```
 
 커밋 금지:
@@ -1219,18 +1149,11 @@ S30: freeze core implementation line
 
 ## 22. Verification Rule
 
-각 슬라이스는 완료 기준을 명령 / 화면 / 응답값으로 확인해야 한다.
+각 슬라이스는 완료 기준을 화면 / 명령 / 응답값으로 확인해야 한다.
 
 완료 기준은 “설정했다”가 아니라 “확인했다”다.
 
-검증 출력 형식:
-
-```text
-검증 항목:
-명령 또는 화면:
-기대 결과:
-실패 시 확인할 곳:
-```
+검증 내용은 별도 장문 표로 분리하지 않고, 각 step의 `성공 확인`과 마지막 `완료 기준`에 포함한다.
 
 실패 시:
 
@@ -1239,7 +1162,7 @@ S30: freeze core implementation line
 - 에러 로그의 root cause부터 본다.
 - 2차 증상과 1차 원인을 구분한다.
 - 추측으로 대규모 수정하지 않는다.
-- 최소 재현 명령을 먼저 만든다.
+- 최소 재현 경로를 먼저 확인한다.
 
 ---
 
@@ -1458,6 +1381,45 @@ Verify:
 
 ---
 
+### S30.5 — CloudFront Demo Integration
+
+Goal:
+
+- CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
+
+Include:
+
+- CloudFront demo entrypoint
+- 프론트 정적 파일 공개 경로
+- 백엔드 `/api/**` 연결
+- CORS 확인
+- Authorization header 전달 확인
+- API cache disabled 확인
+- demo data / smoke
+- README Demo 섹션 보강
+
+Exclude:
+
+- 운영급 도메인 고도화
+- CD
+- APM / tracing / dashboard
+- 관측 플랫폼
+- 새 비즈니스 기능
+- 고급 보안 설정
+- 복잡한 캐시 최적화
+
+Verify:
+
+- CloudFront URL 접속 가능
+- 프론트 정적 화면 접근 가능
+- `/api/**` 요청이 백엔드로 전달됨
+- Authorization header 전달 확인
+- API cache disabled 확인
+- demo smoke 성공
+- README Demo 섹션 보강
+
+---
+
 ## 24. Completion Rule
 
 각 슬라이스는 아래가 충족되면 완료로 본다.
@@ -1481,6 +1443,6 @@ Stop Rule:
 - 사용자는 macOS 환경에서 작업한다.
 - 주요 개발 환경은 Java 17, Spring Boot 3, MySQL, JPA, Flyway, Gradle wrapper 기준이다.
 - 목표는 한국 신입 백엔드 취업용 포트폴리오 완성이다.
-- S24 이후에는 새 비즈니스 기능을 열지 않고, 이미 완성된 Core Commerce Flow를 CI / 배포 / 재현성 / 문서화로 포장한다.
+- S24 이후에는 새 비즈니스 기능을 열지 않고, 이미 완성된 Core Commerce Flow를 CI / 배포 / 재현성 / 문서화 / 공개 데모 진입점으로 포장한다.
 - 사용자는 완벽주의 성향이 있으므로, blocker가 아닌 미세 개선은 제안하지 않는다.
 - 실행 가능성, 검증 가능성, 완주 가능성을 우선한다.
