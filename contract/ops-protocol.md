@@ -4,8 +4,8 @@
 
 이 문서는 Moonseo Bookstore의 S24~S30.5 구간을 진행하기 위한 운영 규약이다.
 
-S01 ~ S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
-S24 ~ S30.5는 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze, CloudFront Demo Integration 중심이므로 runbook 방식으로 진행한다.
+S01~S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
+S24~S30.5는 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze, CloudFront Demo Integration 중심이므로 runbook 방식으로 진행한다.
 
 이 프로토콜의 목표는 다음이다.
 
@@ -109,6 +109,7 @@ assistant는 다음을 해야 한다.
 - 현재 슬라이스가 S24~S30.5 범위인지 확인한다.
 - `contract/ops-protocol.md`, `contract/slice-index.md`, `contract/dod.md`를 확인한다.
 - 필요한 경우 code repo의 현재 파일을 확인한다.
+- 사용자가 `Ops Runtime Context`를 함께 제공한 경우, 해당 context를 현재 실행 환경의 기준으로 삼는다.
 - 최신 외부 정보가 필요한 경우 직접 추측하거나 불완전한 runbook을 출력하지 않고, `Web Search Handoff Rule`에 따라 사용자에게 Web Search Handoff를 요청한다.
 - 사용자가 실제로 진행할 수 있는 단계 중심으로 답한다.
 - 다음 슬라이스로 자동 이동하지 않는다.
@@ -563,22 +564,34 @@ S25 이후에는 AWS / 배포 / Docker / CloudFront 실제 상태가 슬라이�
 
 assistant는 아래 값을 repo 코드만 보고 추측하지 않는다.
 
+- completed_until
+- next_expected_slice
+- environment
+- aws_region
 - EC2 name
 - EC2 instance id
 - EC2 OS
 - SSH username
 - EC2 public DNS / IP
 - SSH key local path
+- VPC id
+- security group name / id
 - RDS identifier
 - RDS endpoint
+- RDS port
 - DB name
 - DB username
-- security group name / id
 - app runtime directory
+- jar path
 - env file path
 - systemd service name
-- exposed port
-- health URL
+- systemd service path
+- app user / group
+- active Spring profile
+- runtime policy flags
+- verification URLs
+- installed tool state
+- not-yet-configured infrastructure state
 - CloudFront distribution domain
 - S3 bucket / frontend origin
 - API origin / behavior / cache policy
@@ -593,6 +606,7 @@ assistant는 아래 값을 repo 코드만 보고 추측하지 않는다.
 - AWS Console에서 RDS endpoint를 확인한다.
 - EC2에 SSH 접속해 `whoami`로 SSH user를 확인한다.
 - `systemctl status <service>`로 service name을 확인한다.
+- 브라우저에서 external health URL을 직접 확인한다.
 
 assistant는 AWS CLI, GitHub CLI, jq, yq 같은 도구가 설치되어 있다고 가정하지 않는다.
 
@@ -603,16 +617,16 @@ assistant는 secret 값을 요구하지 않는다.
 아래 값은 절대 context에 포함하지 않는다.
 
 - RDS password
-- JWT secret
+- JWT access secret
+- JWT refresh secret
 - OAuth client secret
 - KakaoPay secret
 - AWS access key
 - AWS secret key
 - pem file content
+- full `/etc/moonseo/moonseo-dev.env` content
 
-슬라이스가 끝나면 assistant는 마지막에 `Ops Runtime Context 업데이트` 블록을 짧게 제공한다.
-
-이 블록에는 다음 슬라이스에서 이어받아야 할 non-secret 값만 포함한다.
+사용자가 명시적으로 Runtime Context 갱신을 요청하지 않는 한, assistant는 슬라이스 종료 시 자동으로 `Ops Runtime Context 업데이트` 블록을 출력하지 않는다.
 
 ---
 
@@ -1338,7 +1352,7 @@ Include:
 
 Exclude:
 
-- 초안 API spec 그대로 복붙
+- 초안 API spec 복붙
 - 장황한 설계 원문 복붙
 - 모든 Decision Log 전문 나열
 - 과한 자기소개식 포장
