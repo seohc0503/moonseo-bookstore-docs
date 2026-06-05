@@ -195,6 +195,56 @@ runbook은 사용자가 명령을 그대로 따라 할 수 있어야 하지만, 
 
 ---
 
+## 6-0. Notion-Friendly Output Rule
+
+S24~S30.5 runbook은 Notion에 붙여넣어 작업 기록으로 사용할 수 있으므로, assistant는 markdown table을 기본 출력 형식으로 사용하지 않는다.
+
+기본 출력은 아래 형식을 우선한다.
+
+- bullet list
+- numbered list
+- label-value block
+- 짧은 코드블록
+- 단계별 checklist
+
+assistant는 아래 경우에만 table을 사용할 수 있다.
+
+- 사용자가 명시적으로 표 형식을 요청한 경우
+- 3~5개 항목의 비교를 표로 보는 것이 명백히 더 짧고 읽기 쉬운 경우
+- 표가 Notion 작업 흐름을 방해하지 않는다고 판단되는 경우
+
+아래 항목은 기본적으로 table 대신 bullet / numbered list / label-value 형식으로 작성한다.
+
+- 10분 개념 브리핑의 개념별 A/B/C 설명
+- Step-by-Step Runbook의 이해 깊이 설명
+- Values to Prepare
+- Verification
+- Failure Handling
+- Security / Cost / Secret Check
+- Config Anatomy
+
+예시는 아래처럼 작성한다.
+
+CI: A
+- 의미: push / PR 때 자동으로 build와 test를 실행하는 자동 검증 장치다.
+- 이번에 알아야 할 정도: workflow가 언제 실행되는지, 실패 로그를 어디서 보는지.
+
+GitHub Actions workflow: A
+- 의미: .github/workflows/*.yml에 적은 절차를 GitHub runner가 실행한다.
+- 이번에 알아야 할 정도: 어떤 이벤트에서 어떤 job / step이 실행되는지.
+
+artifact: B
+- 의미: 실패 시 테스트 리포트를 다운로드할 수 있게 남기는 결과물이다.
+- 이번에 알아야 할 정도: 실패 원인 확인용 파일이라는 정도면 된다.
+
+matrix build: C
+- 의미: 여러 OS / JDK 조합을 검증하는 방식이다.
+- 이번 범위에서는 제외한다.
+
+assistant는 사용자가 Notion 붙여넣기 불편을 언급한 경우, 이후 출력에서 table 사용을 피한다.
+
+---
+
 ## 6-A. Minimal Learning Layer Rule
 
 S24~S30은 사용자가 처음 접하는 CI / AWS / Docker / 배포 / 로그 / 모니터링 개념이 많으므로, runbook에는 최소 학습 레이어를 포함한다.
@@ -213,14 +263,23 @@ assistant는 runbook 시작 부분에 아래 섹션을 추가한다.
 
 이 섹션에는 개념별 A/B/C 학습 깊이를 표시할 수 있다.
 
-예:
+예시는 아래처럼 작성한다.
 
-| 개념 | 깊이 | 이번 슬라이스에서 알아야 할 정도 |
-|---|---:|---|
-| CI | A | push / PR 때 자동으로 build와 test를 실행해 깨진 코드를 빨리 잡는 장치다. |
-| GitHub Actions workflow | A | `.github/workflows/*.yml`에 적은 절차를 GitHub runner가 실행한다. |
-| artifact | B | 실패 시 테스트 리포트를 내려받기 위한 보조 결과물이다. |
-| matrix build | C | 여러 OS/JDK 조합 검증이다. 현재 범위에서는 제외한다. |
+CI: A
+- 의미: push / PR 때 자동으로 build와 test를 실행해 깨진 코드를 빨리 잡는 장치다.
+- 이번에 알아야 할 정도: workflow가 언제 실행되는지, 실패 로그를 어디서 보는지.
+
+GitHub Actions workflow: A
+- 의미: .github/workflows/*.yml에 적은 절차를 GitHub runner가 실행한다.
+- 이번에 알아야 할 정도: 어떤 이벤트에서 어떤 job / step이 실행되는지.
+
+artifact: B
+- 의미: 실패 시 테스트 리포트를 내려받기 위한 보조 결과물이다.
+- 이번에 알아야 할 정도: 실패 원인 확인용 파일이라는 정도면 된다.
+
+matrix build: C
+- 의미: 여러 OS / JDK 조합을 검증하는 방식이다.
+- 이번 범위에서는 제외한다.
 
 단, 이 섹션은 길게 강의하지 않는다.
 
@@ -411,6 +470,23 @@ S24~S30에서는 사용자가 처음 접하는 설정 파일과 workflow 파일�
 - README의 실행 명령 블록
 
 assistant는 설정 파일을 출력한 뒤 아래 섹션을 추가한다.
+
+Config Anatomy는 markdown table 대신 bullet / label-value 형식을 기본으로 작성한다.
+
+예시는 아래처럼 작성한다.
+
+spring.datasource.url: A
+- 역할: 앱이 연결할 DB 주소다.
+- 필요한 이유: EC2 배포 환경에서는 RDS endpoint를 바라봐야 한다.
+- 잘못되면: 앱이 DB 연결 실패로 기동하지 못한다.
+- 확인 방법: 앱 로그와 health 응답을 확인한다.
+
+spring.jpa.hibernate.ddl-auto: B
+- 역할: Hibernate schema 처리 방식을 정한다.
+- 이번에 알아야 할 정도: Flyway를 쓰므로 운영에서 임의 schema 변경을 기대하지 않는다는 정도면 된다.
+
+HikariCP 세부 튜닝: C
+- 현재 범위에서는 생략한다.
 
 ### Config Anatomy
 
