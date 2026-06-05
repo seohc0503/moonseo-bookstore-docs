@@ -1166,6 +1166,11 @@
     - Catalog data provision policy 설명
     - 로그 / 최소 모니터링 정책과 actuator 확인 방법
     - Public Demo 섹션 placeholder
+      - Demo URL / Demo Account는 S30.5 완료 후 확정
+      - 기본 데모 인증 흐름은 이메일 로그인 기준
+      - Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에서는 제외
+      - 실제 KakaoPay 운영 결제는 기본 데모 범위에서 제외
+    - Public Demo 섹션 placeholder
     - S30.5에서 확정할 Demo URL / Demo Account / Demo flows / Demo limitations 자리 표시
 - Exclude
     - 초안 API spec 재사용
@@ -1178,6 +1183,8 @@
     - 현재 active scope 기준으로만 작성한다.
     - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
     - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
+    - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
+    - Demo limitation placeholder에는 OAuth2 기본 데모 제외, 실제 KakaoPay 운영 결제 제외, 환불 / 동시성 / 운영 모니터링 화면 제외를 명시한다.
     - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
 - Verify
     - README만 보고 최소 실행 가능
@@ -1247,7 +1254,7 @@
       - 이메일 로그인
       - 장바구니 담기
       - 주문 생성
-      - 결제 ready/mock 흐름
+      - KakaoPay test 결제 ready / approve / callback smoke
     - README Demo 섹션 보강
       - Demo URL
       - Demo Account
@@ -1262,7 +1269,8 @@
     - 환불 화면 데모
     - 동시성 데모 화면
     - Google OAuth2를 기본 데모 로그인 흐름으로 포함
-    - 실제 KakaoPay 운영 결제
+    - 실제 금전 거래가 발생하는 KakaoPay 운영 결제
+    - 운영 PG 정산 / 운영 결제 취소 / 운영 환불 검증
     - 운영급 WAF / CloudFront Function / Lambda@Edge
     - 고급 캐시 최적화
     - 무중단 배포
@@ -1280,6 +1288,10 @@
     - Cookie credential 기반 CORS로 전환하지 않는다.
     - `/actuator/**`는 public demo endpoint로 열지 않는다.
     - Public health check는 `/api/health`를 기준으로 한다.
+    - 공개 데모에서는 실제 금전 거래가 발생하지 않아야 한다.
+    - KakaoPay test 결제 ready / approve / callback 흐름은 S30.5 demo smoke에 포함할 수 있다.
+    - KakaoPay test/dev credential은 demo 환경에 주입할 수 있지만, 운영 결제용 KakaoPay secret은 공개 데모 환경에 주입하지 않는다.
+    - KakaoPay test 결제 환경이 불안정하거나 외부 provider 상태에 의존해 데모가 깨질 경우, local/mock payment flow를 fallback으로 사용한다.
     - S30.5는 CloudFront 데모 연동만 다루며, 기존 S26~S30 백엔드 배포 / 재현 / 환경 기준을 대체하지 않는다.
 
 - Verify
@@ -1289,10 +1301,12 @@
     - 상품 목록 / 상세 조회가 프론트 화면에서 동작한다.
     - 장바구니 담기 요청이 성공한다.
     - 주문 생성 요청이 성공한다.
-    - 결제 ready/mock 흐름이 성공한다.
+    - KakaoPay test 결제 ready / approve / callback 흐름이 성공한다.
+    - test 결제 흐름을 사용할 수 없는 경우 local/mock payment flow로 동일한 주문 결제 상태 전이가 재현된다.
     - `/api/**` 요청이 CloudFront cache에 의해 잘못 재사용되지 않는다.
     - `/actuator/**`가 public demo 경로로 노출되지 않는다.
     - README에 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, demo limitations가 반영되어 있다.
+  
 ---
 
 ## 3. Post-Core Extension Line
