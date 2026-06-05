@@ -52,16 +52,21 @@ S26 — 배포 v0.1
 S27 — docker-compose 최소 재현  
 S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
 S29 — README  
-S30 — Final Freeze  
+S30 — Final Freeze
+S30.5 — CloudFront Demo Integration
 
-- `Core Implementation Line`의 종료 슬라이스는 `S30`이다.
-- S07 ~ S30에서는 주문 / 결제 / 웹훅 / 멱등성 / 환불 / 동시성 / 배포 증명을 우선한다.
+- `Core Implementation Line`의 백엔드 동결 종료 슬라이스는 `S30`이다.
+- `S30.5`는 S30 이후 공개 데모 진입점만 추가하는 CloudFront Demo Integration add-on이며, 비즈니스 로직 확장으로 보지 않는다.
+- S07 ~ S30.5에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
 - S13 ~ S15의 KakaoPay 명칭은 provider boundary와 결제 정합성 흐름을 의미한다.
 - 공식 KakaoPay API spec이 없는 상태에서는 실제 HTTP adapter 구현을 강제하지 않는다.
 - 공식 KakaoPay API spec이 투입된 경우에만 해당 provider boundary의 실제 HTTP adapter를 추가할 수 있다.
 - S17은 결제 플로우 회귀를 닫는 구간이며, 공식 KakaoPay ready/approve API contract를 기준으로 실제 provider HTTP adapter와 local/dev smoke를 추가한다.
 - S07 ~ S30에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
 - S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
+- S30.5는 CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
+- S30.5는 CORS / API route / Authorization header 전달 / API cache disabled / demo data / smoke / README Demo 섹션 보강만 다룬다.
+- S30.5의 기본 데모 인증 흐름은 이메일 로그인으로 제한하고, Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에는 포함하지 않는다.
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line 에서 다루지 않는다.
 
 ---
@@ -94,7 +99,7 @@ S34 — 회귀 / 릴리즈 v0.2
 - sales_stats API
 - AdminLog(AOP)
 - CD
-- HTTPS / 도메인
+- 운영급 HTTPS / 도메인 고도화 (S30.5의 CloudFront demo HTTPS는 제외)
 - Postman 회귀 패키징
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing / 고도화 관측 루틴
 
