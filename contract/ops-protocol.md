@@ -236,6 +236,8 @@ S24~S30의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어�
 
 assistant는 주요 step에 아래 블록을 포함한다.
 
+문서 전체에 표 형식은 되도록 사용하지 않는다.
+
 ```text
 이 단계 이해 깊이: A / B / C
 
