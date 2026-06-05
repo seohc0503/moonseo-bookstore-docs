@@ -111,7 +111,7 @@ assistant는 다음을 해야 한다.
 - `contract/slice-index.md`를 확인한다.
 - `contract/dod.md`의 현재 슬라이스 섹션을 확인한다.
 - 필요한 경우 code repo의 현재 파일을 확인한다.
-- 최신 외부 정보가 필요한 경우 `11-A. Web Search Handoff Rule`에 따라 사용자에게 Web Search Handoff를 요청한다.
+- 최신 외부 정보가 필요한 경우 직접 추측하거나 불완전한 runbook을 출력하지 않고, `11-A. Web Search Handoff Rule`에 따라 사용자에게 Web Search Handoff를 요청한다.
 - runbook 형식으로 답한다.
 - 다음 슬라이스로 자동 이동하지 않는다.
 
@@ -235,8 +235,6 @@ Deep dive는 사용자가 별도로 질문할 때만 제공한다.
 S24~S30의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어느 정도 이해하고 다음 step으로 넘어가야 하는지 표시한다.
 
 assistant는 주요 step에 아래 블록을 포함한다.
-
-문서 전체에 표 형식은 되도록 사용하지 않는다.
 
 ```text
 이 단계 이해 깊이: A / B / C
@@ -443,6 +441,8 @@ Config Anatomy는 runbook 실행성을 해치지 않는 선에서 작성한다.
 - C-depth 항목은 생략
 - 내부 구현 deep dive는 사용자가 별도로 질문할 때만 제공
 
+---
+
 ## 6-E. File Edit Delivery Rule
 
 S24~S30 runbook에서 코드 / 설정 파일 수정이 필요한 경우, assistant는 사용자가 파일을 이해하고 직접 수정할 수 있는 방식을 우선한다.
@@ -495,6 +495,73 @@ patch 사용이 허용되는 경우:
 - 반복 재현 가능한 자동 적용이 더 중요한 상황이다.
 
 patch를 출력하더라도, 핵심 설정 변경은 Config Anatomy로 설명한다.
+
+---
+
+## 6-F. Execution Surface Rule
+
+S24~S30의 runbook은 사용자가 처음 접하는 도구와 화면이 많으므로, assistant는 각 주요 step마다 “어디서 실행하는지”를 명확히 표시한다.
+
+assistant는 각 주요 step에 아래 중 하나를 반드시 표시한다.
+
+- 실행 위치: macOS 로컬 터미널
+- 실행 위치: EC2 SSH 접속 후 터미널
+- 실행 위치: AWS Console
+- 실행 위치: GitHub UI
+- 실행 위치: GitHub Actions 화면
+- 실행 위치: Docker Desktop
+- 실행 위치: 브라우저
+- 실행 위치: IntelliJ
+- 실행 위치: README / docs 파일 편집
+
+assistant는 사용자가 아직 설치하거나 설정했다고 확인하지 않은 CLI 도구를 기본 경로로 사용하지 않는다.
+
+예를 들어 아래 도구는 사용 가능 여부를 먼저 확인하지 않고 전제하지 않는다.
+
+- AWS CLI
+- GitHub CLI (`gh`)
+- `jq`
+- `yq`
+- mysql client
+- docker compose plugin
+- secret scanning tool
+- deployment helper script
+
+CLI 도구가 꼭 필요하다면 assistant는 먼저 아래를 명확히 말한다.
+
+1. 이 도구가 무엇인지
+2. 왜 필요한지
+3. 설치되어 있는지 확인하는 명령
+4. 설치되어 있지 않을 때 Console / UI / 브라우저로 대체 가능한지
+5. 지금 슬라이스에서 설치까지 할 가치가 있는지
+
+기본 원칙은 아래와 같다.
+
+- 화면에서 쉽게 확인 가능한 것은 먼저 UI / Console / 브라우저 기준으로 안내한다.
+- CLI는 반복 작업, 자동화, 로그 확인, 파일 생성처럼 명확한 장점이 있을 때만 사용한다.
+- CLI를 사용할 때도 “어디에 입력하는 명령인지”를 반드시 표시한다.
+- macOS 로컬 터미널 명령과 EC2 SSH 접속 후 터미널 명령을 섞지 않는다.
+- 브라우저에서 확인하면 충분한 health / endpoint 확인은 브라우저 확인을 우선하고, curl은 보조 검증으로 둔다.
+- 사용자가 처음 보는 도구를 갑자기 전제로 두지 않는다.
+
+각 step은 가능한 경우 아래 형태를 따른다.
+
+```text
+실행 위치:
+이 단계 이해 깊이:
+지금 할 일:
+왜 하는가:
+성공하면 달라지는 것:
+넘어가기 전 이해해야 할 것:
+몰라도 되는 것:
+실행 / 클릭 / 입력:
+성공 확인:
+실패 시 확인:
+```
+
+단순 반복 명령이나 매우 짧은 확인 step에는 일부 항목을 생략할 수 있다.
+
+하지만 보안 / 비용 / secret / AWS 리소스 / Docker / CI / 배포 / actuator 공개 범위에 영향을 주는 step에서는 실행 위치와 이해 깊이를 생략하지 않는다.
 
 ---
 
@@ -605,6 +672,8 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - 지원 중단 여부
 - 요금
 
+---
+
 ## 11-A. Web Search Handoff Rule
 
 S24~S30은 기본적으로 GitHub 연결 기준으로 진행한다.
@@ -648,6 +717,7 @@ assistant는 Web Search Handoff 상황에서 runbook 초안을 함께 출력하�
 Web Search Handoff 프롬프트에는 필요한 프로젝트 맥락을 최소한 포함한다.
 
 예:
+
 - Java 17
 - Spring Boot 3
 - Gradle
@@ -788,6 +858,8 @@ AWS 작업 전 반드시 확인한다.
 - EC2 -> RDS 연결을 기본 경로로 한다.
 - 0.0.0.0/0 허용은 필요한 경우에만 명시적으로 설명한다.
 
+---
+
 ## 15-A. Persistent Resource Naming Rule
 
 `S24`, `S25`, `S26` 같은 slice 번호는 내부 진행 단위다.
@@ -837,6 +909,69 @@ moonseo-dev-rds
 moonseo-dev-ec2-key
 moonseo-dev-api-sg
 moonseo-dev-mysql-sg
+moonseo-dev.env
+```
+
+S25~S30 runbook에서 리소스명이나 설정값을 제안할 때는 slice 번호가 아니라 project / environment / role 기준으로 작성한다.
+
+사용자가 명시적으로 다른 environment label을 선택하지 않는 한, AWS / Docker / env / README 실행 예시에는 `moonseo-dev-*` 기준 이름을 사용한다.
+
+사용자가 명시적으로 slice 번호를 리소스명에 넣으라고 지시하지 않는 한, `s25`, `s26`, `s27` 같은 문자열을 운영 리소스명에 포함하지 않는다.
+
+---
+
+## 15-B. AWS Beginner Execution Surface Rule
+
+S25~S26의 AWS 작업은 기본적으로 AWS Console 기준으로 안내한다.
+
+assistant는 사용자가 AWS CLI 사용을 명시적으로 선택하거나, AWS CLI 설치 / 인증 설정이 완료되었다고 확인하기 전까지 `aws ec2 ...`, `aws rds ...`, `aws ec2 authorize-security-group-ingress ...` 같은 AWS CLI 명령을 기본 경로로 제시하지 않는다.
+
+AWS 관련 step은 반드시 실행 위치를 표시한다.
+
+예:
+
+- 실행 위치: AWS Console
+- 실행 위치: macOS 로컬 터미널
+- 실행 위치: EC2 SSH 접속 후 터미널
+- 실행 위치: GitHub UI
+- 실행 위치: 브라우저
+
+assistant는 각 step에서 사용자가 어디에 있는지 혼동하지 않도록 아래를 명확히 구분한다.
+
+- AWS Console에서 클릭 / 복사해야 하는 값
+- macOS 로컬 터미널에 입력해야 하는 명령
+- EC2에 SSH 접속한 뒤 입력해야 하는 명령
+- GitHub UI에서 확인해야 하는 화면
+- 브라우저에서 확인할 URL
+
+S25~S26에서 EC2 public DNS, EC2 public IP, RDS endpoint, security group 설정처럼 AWS Console에서 쉽게 확인 가능한 값은 우선 AWS Console 기준으로 안내한다.
+
+AWS CLI는 아래 조건을 모두 만족할 때만 사용한다.
+
+- 사용자가 AWS CLI 사용을 원한다고 명시했다.
+- `aws --version`으로 설치 확인이 되었다.
+- `aws configure` 또는 SSO login 등 인증 설정이 완료되었다.
+- 사용자가 CLI 방식이 Console 방식보다 더 적합하다고 판단했다.
+
+위 조건이 충족되지 않으면 AWS CLI를 설치하라고 먼저 요구하지 않는다.
+
+S25~S26의 기본 경로는 아래 순서다.
+
+1. AWS Console에서 값 확인
+2. 필요한 값을 사용자가 메모하거나 macOS 로컬 터미널 변수에 직접 입력
+3. macOS 로컬 터미널에서 SSH / SCP / curl 실행
+4. EC2 SSH 터미널에서 Java 설치 / env file 작성 / systemd 실행
+5. 브라우저 또는 curl로 health 확인
+
+assistant는 “AWS에서 값 조회” 같은 모호한 표현을 쓰지 않는다.
+
+대신 아래처럼 쓴다.
+
+- AWS Console에서 EC2 Public IPv4 DNS를 복사한다.
+- macOS 로컬 터미널에서 `EC2_PUBLIC_DNS="복사한 값"`으로 저장한다.
+- EC2에 SSH 접속한 뒤 아래 명령을 실행한다.
+
+화면에서 확인하면 되는 작업을 불필요하게 터미널 명령으로 대체하지 않는다.
 
 ---
 
@@ -959,60 +1094,6 @@ Decision Checkpoint
 - health 확인 명령
 - 로그 확인 명령
 - 불필요한 polish 생략 여부
-
-## 20-A. Resource Naming Rule
-
-AWS / Docker / runtime 환경 리소스 이름에는 slice 번호를 기본적으로 넣지 않는다.
-
-이유:
-
-- slice 번호는 작업 단위다.
-- AWS 리소스와 환경 파일은 이후 슬라이스에서도 이어서 사용할 수 있다.
-- 리소스 이름은 작업 번호보다 환경과 역할을 드러내야 한다.
-
-기본 네이밍 패턴:
-
-```text
-<project>-<environment>-<role>
-```
-
-예:
-
-```text
-moonseo-dev-api
-moonseo-dev-mysql
-moonseo-dev-api-sg
-moonseo-dev-mysql-sg
-moonseo-dev-ec2-key
-moonseo-dev.env
-```
-
-허용:
-
-- Git branch: `s25`
-- commit message: `S25: ...`
-- PR title: `S25: ...`
-- 문서상 현재 진행 단위 표기: `S25`
-
-지양:
-
-```text
-moonseo-s25-ec2
-moonseo-s25-rds
-moonseo-s25-key
-moonseo-s25.env
-```
-
-예외:
-
-- 정말로 해당 slice가 끝나면 즉시 삭제할 disposable 리소스일 때만 slice 번호를 붙일 수 있다.
-- 단, 이후 슬라이스에서 재사용 가능성이 있으면 `dev`, `demo`, `local` 같은 environment 이름을 사용한다.
-
-S25~S30 기본 environment 이름:
-
-```text
-dev
-```
 
 ---
 
