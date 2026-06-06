@@ -80,6 +80,35 @@ S24 이후에는 아래 원칙을 최우선으로 둔다.
 
 기존 주문 / 결제 / 환불 / 취소 / 조회 / 동시성 흐름은 Core Commerce Flow로 닫힌 상태로 본다.
 
+S30.5 공개 데모의 목표는 “모든 기능 공개”가 아니라, Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 CloudFront HTTPS Demo URL에서 브라우저로 재현 가능하게 만드는 것이다.
+
+S30.5에서 assistant는 아래 흐름을 공개 데모 기본 대상으로 간주한다.
+
+- 회원가입
+- 이메일 인증코드 표시 / 입력
+- 이메일 로그인
+- 상품 목록 / 상세 / 검색
+- 장바구니 담기 / 수량 변경 / 삭제
+- 주문 생성
+- KakaoPay test 결제 ready / approve / callback
+- 내 주문 목록 / 상세
+- 주문 취소
+- 환불 요청 생성
+
+S30.5에서 assistant는 아래 흐름을 기본 공개 데모 대상에서 제외한다.
+
+- Google OAuth2 기본 로그인
+- 관리자 화면
+- 환불 승인 / 거절 / 처리
+- 운영 PG 환불 / 정산 / 운영 결제 취소 검증
+- 동시성 테스트 화면
+- actuator public endpoint 노출
+- 운영 모니터링 고도화
+
+KakaoPay test 결제는 S30.5의 우선 smoke 목표로 둔다. 단, provider / credential / callback 상태가 불안정해 데모가 깨질 경우 local/mock payment flow를 fallback으로 사용한다.
+
+이메일 인증코드 표시는 demo/dev convenience로만 사용하며, 운영 인증 정책으로 설명하지 않는다.
+
 S24 이후는 기능 추가가 아니라 아래를 위한 단계다.
 
 - CI 자동 검증
