@@ -1167,11 +1167,10 @@
     - 로그 / 최소 모니터링 정책과 actuator 확인 방법
     - Public Demo 섹션 placeholder
       - Demo URL / Demo Account는 S30.5 완료 후 확정
-      - 기본 데모 인증 흐름은 이메일 로그인 기준
-      - Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에서는 제외
-      - 실제 KakaoPay 운영 결제는 기본 데모 범위에서 제외
-    - Public Demo 섹션 placeholder
-    - S30.5에서 확정할 Demo URL / Demo Account / Demo flows / Demo limitations 자리 표시
+      - S30.5 공개 데모는 Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 대상으로 한다.
+      - Demo flows placeholder에는 회원가입, 이메일 인증코드 표시/입력, 이메일 로그인, 상품 목록/상세/검색, 장바구니 담기/수정/삭제, 주문 생성, KakaoPay test 결제 ready/approve/callback, 내 주문 목록/상세, 주문 취소, 환불 요청 생성을 포함한다.
+      - Demo limitations placeholder에는 Google OAuth2 기본 데모 제외, 관리자 화면 제외, 환불 승인/거절/처리 제외, 운영 PG 환불/정산 제외, 동시성 테스트 화면 제외, actuator 공개 화면 제외를 명시한다.
+      - KakaoPay는 test/dev credential 기반 HTTP 결제 smoke를 우선 목표로 두되, provider/callback 상태가 불안정하면 local/mock payment flow로 fallback할 수 있음을 명시한다.
 - Exclude
     - 초안 API spec 재사용
     - 장황한 설계 원문 복붙
@@ -1184,7 +1183,9 @@
     - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
     - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
     - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
-    - Demo limitation placeholder에는 OAuth2 기본 데모 제외, 실제 KakaoPay 운영 결제 제외, 환불 / 동시성 / 운영 모니터링 화면 제외를 명시한다.
+    - S29의 Demo flows placeholder는 S30.5의 사용자-facing Core Commerce Flow 공개 목표와 일치해야 한다.
+    - Demo limitation placeholder에는 Google OAuth2 기본 데모 제외, 관리자 화면 제외, 환불 승인/거절/처리 제외, 운영 PG 환불/정산 제외, 동시성 테스트 화면 제외, actuator 공개 화면 제외를 명시한다.
+    - 사용자 환불 요청 생성은 공개 데모 flow에 포함할 수 있으나, 환불 승인/거절/처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
     - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
 - Verify
     - README만 보고 최소 실행 가능
@@ -1237,7 +1238,8 @@
 - Goal
     - Backend Freeze 이후 CloudFront HTTPS 공개 데모 진입점을 구성한다.
     - 사용자가 하나의 HTTPS URL로 프론트 화면에 접속하고, `/api/**` 경로를 통해 EC2 백엔드 API를 호출할 수 있게 한다.
-    - 이 슬라이스는 비즈니스 로직 추가가 아니라 공개 데모 연동면을 닫는 것을 목표로 한다.
+    - 이 슬라이스는 새로운 비즈니스 로직 추가가 아니라, 기존 사용자-facing Core Commerce Flow를 공개 데모 경로에서 재현 가능하게 만드는 것을 목표로 한다.
+    - Google OAuth2와 관리자/운영 흐름을 제외한 메인 사용자 흐름은 브라우저에서 직접 확인 가능해야 한다.
 
 - Include
     - CloudFront HTTPS demo entrypoint 구성
@@ -1245,68 +1247,87 @@
     - `/api/**` 요청을 EC2 Spring Boot backend origin으로 라우팅
     - `/api/**` behavior에서 API cache disabled 적용
     - `/api/**` behavior에서 `Authorization`, `Content-Type` header 전달 확인
+    - `/api/**` behavior에서 query string 전달 확인
     - `/api/**` behavior에서 GET / POST / PATCH / DELETE / OPTIONS 요청 가능 여부 확인
     - 프론트 API base URL을 `/api` 상대경로 기준으로 고정
     - 데모 계정 준비
     - 데모용 seed data 준비
-    - 핵심 클릭 smoke 확인
-      - 상품 목록 / 상세
+    - 사용자-facing Core Commerce Flow 클릭 smoke 확인
+      - 회원가입
+      - 이메일 인증코드 표시 / 입력
       - 이메일 로그인
-      - 장바구니 담기
+      - 상품 목록 / 상세 / 검색
+      - 장바구니 담기 / 수량 변경 / 삭제
       - 주문 생성
       - KakaoPay test 결제 ready / approve / callback smoke
+      - 내 주문 목록 / 상세
+      - 주문 취소
+      - 환불 요청 생성
+    - KakaoPay test/dev credential 기반 HTTP 결제 smoke
+    - KakaoPay HTTP test 결제가 provider / callback / credential 문제로 불안정한 경우 local/mock payment flow fallback 확인
     - README Demo 섹션 보강
       - Demo URL
       - Demo Account
       - Demo flows
       - Demo limitations
       - OAuth2 demo policy
+      - KakaoPay test payment / fallback policy
 
 - Exclude
     - 새로운 비즈니스 로직 추가
     - 프론트 전체 UI 고도화
-    - 관리자 화면 데모
-    - 환불 화면 데모
-    - 동시성 데모 화면
     - Google OAuth2를 기본 데모 로그인 흐름으로 포함
-    - 실제 금전 거래가 발생하는 KakaoPay 운영 결제
+    - 관리자 화면 데모
+    - 환불 승인 / 거절 / 처리 화면
+    - 운영 PG 환불 검증
     - 운영 PG 정산 / 운영 결제 취소 / 운영 환불 검증
+    - 동시성 데모 화면
+    - 실제 금전 거래가 발생하는 KakaoPay 운영 결제
     - 운영급 WAF / CloudFront Function / Lambda@Edge
     - 고급 캐시 최적화
     - 무중단 배포
     - 운영 모니터링 고도화
     - EC2 origin 완전 비공개화
+    - `/actuator/**` public demo endpoint 노출
 
 - Fixed Policy
-    - 공개 데모 기본 인증 흐름은 이메일 로그인으로 둔다.
+    - 공개 데모 기본 인증 흐름은 이메일 회원가입 / 이메일 인증 / 이메일 로그인으로 둔다.
     - Google OAuth2는 구현된 보조 인증 기능으로 유지하되, S30.5 기본 smoke에는 포함하지 않는다.
+    - 이메일 인증코드 표시 기능은 demo/dev convenience로만 사용하며, 운영 인증 정책으로 설명하지 않는다.
     - 프론트는 EC2 public URL을 직접 호출하지 않고 `/api/**` 상대경로로 백엔드 API를 호출한다.
     - CloudFront는 `/` 요청을 프론트 정적 파일로, `/api/**` 요청을 EC2 backend로 라우팅한다.
     - `/api/**` 응답은 정적 리소스처럼 캐시하지 않는다.
     - `Authorization: Bearer {accessToken}` header가 EC2 backend까지 전달되어야 한다.
     - Refresh token은 현재 백엔드 방식에 맞춰 request body 기반으로 유지한다.
     - Cookie credential 기반 CORS로 전환하지 않는다.
-    - `/actuator/**`는 public demo endpoint로 열지 않는다.
     - Public health check는 `/api/health`를 기준으로 한다.
+    - `/actuator/**`는 public demo endpoint로 열지 않는다.
     - 공개 데모에서는 실제 금전 거래가 발생하지 않아야 한다.
-    - KakaoPay test 결제 ready / approve / callback 흐름은 S30.5 demo smoke에 포함할 수 있다.
+    - KakaoPay test 결제 ready / approve / callback 흐름은 S30.5 demo smoke의 우선 목표로 둔다.
     - KakaoPay test/dev credential은 demo 환경에 주입할 수 있지만, 운영 결제용 KakaoPay secret은 공개 데모 환경에 주입하지 않는다.
     - KakaoPay test 결제 환경이 불안정하거나 외부 provider 상태에 의존해 데모가 깨질 경우, local/mock payment flow를 fallback으로 사용한다.
-    - S30.5는 CloudFront 데모 연동만 다루며, 기존 S26~S30 백엔드 배포 / 재현 / 환경 기준을 대체하지 않는다.
+    - 주문 취소는 사용자가 직접 수행하는 메인 데모 흐름으로 포함한다.
+    - 환불은 사용자 환불 요청 생성까지만 공개 데모에 포함한다.
+    - 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
+    - S30.5는 CloudFront 데모 연동과 기존 사용자-facing 흐름 공개만 다루며, 기존 S26~S30 백엔드 배포 / 재현 / 환경 기준을 대체하지 않는다.
 
 - Verify
     - CloudFront HTTPS Demo URL 접속 시 프론트 화면이 열린다.
     - 프론트에서 `/api/health` 호출이 성공한다.
+    - 이메일 인증코드 표시 / 입력을 통해 회원가입 flow가 성공한다.
     - 이메일 로그인 후 access token이 `Authorization: Bearer` header로 후속 API에 전달된다.
-    - 상품 목록 / 상세 조회가 프론트 화면에서 동작한다.
-    - 장바구니 담기 요청이 성공한다.
+    - 상품 목록 / 상세 / 검색이 프론트 화면에서 동작한다.
+    - 장바구니 담기 / 수량 변경 / 삭제 요청이 성공한다.
     - 주문 생성 요청이 성공한다.
     - KakaoPay test 결제 ready / approve / callback 흐름이 성공한다.
     - test 결제 흐름을 사용할 수 없는 경우 local/mock payment flow로 동일한 주문 결제 상태 전이가 재현된다.
+    - 내 주문 목록 / 상세 조회가 성공한다.
+    - 주문 취소 요청이 성공한다.
+    - 환불 요청 생성이 성공하고 요청 접수 상태를 확인할 수 있다.
     - `/api/**` 요청이 CloudFront cache에 의해 잘못 재사용되지 않는다.
     - `/actuator/**`가 public demo 경로로 노출되지 않는다.
-    - README에 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, demo limitations가 반영되어 있다.
-  
+    - README에 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, KakaoPay test/fallback 정책, demo limitations가 반영되어 있다.
+
 ---
 
 ## 3. Post-Core Extension Line
