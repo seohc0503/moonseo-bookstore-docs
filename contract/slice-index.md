@@ -65,8 +65,11 @@ S30.5 — CloudFront Demo Integration
 - S07 ~ S30에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
 - S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
 - S30.5는 CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
-- S30.5는 CORS / API route / Authorization header 전달 / API cache disabled / demo data / smoke / README Demo 섹션 보강만 다룬다.
-- S30.5의 기본 데모 인증 흐름은 이메일 로그인으로 제한하고, Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에는 포함하지 않는다.
+- S30.5는 새로운 비즈니스 로직 추가가 아니라, Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 브라우저에서 재현 가능하게 만드는 공개 데모 연동 add-on이다.
+- S30.5의 기본 데모 인증 흐름은 이메일 회원가입 / 이메일 인증코드 표시·입력 / 이메일 로그인으로 둔다. Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에는 포함하지 않는다.
+- S30.5의 공개 데모 flow에는 상품 목록 / 상세 / 검색, 장바구니 담기 / 수정 / 삭제, 주문 생성, KakaoPay test 결제 ready / approve / callback, 내 주문 목록 / 상세, 주문 취소, 환불 요청 생성을 포함한다.
+- S30.5는 CORS / API route / Authorization header 전달 / query string 전달 / API cache disabled / demo data / smoke / README Demo 섹션 보강을 다룬다.
+- S30.5에서 환불은 사용자 환불 요청 생성까지만 포함하고, 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line 에서 다루지 않는다.
 
 ---
