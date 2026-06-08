@@ -2,17 +2,17 @@
 
 ## 0. Purpose
 
-이 문서는 Moonseo Bookstore의 S24~S30.5 구간을 진행하기 위한 운영 규약이다.
+이 문서는 Moonseo Bookstore의 S24~S32 구간을 진행하기 위한 운영 규약이다.
 
-S01 ~ S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
-S24 ~ S30.5는 CI, AWS, 배포, Docker, 환경/시크릿/로그/모니터링, README, Final Freeze, CloudFront Demo Integration 중심이므로 runbook 방식으로 진행한다.
+S01~S22는 비즈니스 로직 구현 중심이었기 때문에 build protocol의 kickoff / CP / review 방식이 적합했다.  
+S24~S32는 CI, AWS, 배포, Docker, 환경 / 시크릿 / 로그 / 최소 모니터링, Query / Index Audit, CloudFront Demo, README / Portfolio Finalization, Final Freeze 중심이므로 runbook 방식으로 진행한다.
 
 이 프로토콜의 목표는 다음이다.
 
 - 완성된 Core Commerce Flow를 실행 가능하고 검증 가능한 포트폴리오로 만든다.
 - 한 슬라이스의 큰 그림과 실제 수행 단계를 명확히 제공한다.
 - 불필요한 보조 섹션을 줄이고, 사용자가 실제로 따라가야 하는 Step-by-Step Runbook에 설명 자원을 집중한다.
-- 새 비즈니스 기능을 열지 않고, CI / 배포 / 재현성 / 문서화 / 공개 데모 진입점 정리에만 집중한다.
+- 새 비즈니스 기능을 열지 않고, CI / 배포 / 재현성 / 문서화 / 성능 근거 / 공개 데모 진입점 / 최종 동결에 집중한다.
 - 사용자가 처음 접하는 도구를 맹목적으로 따라치지 않도록, 각 주요 step에서 무엇을 어느 깊이로 이해해야 하는지 명시한다.
 
 ---
@@ -28,13 +28,13 @@ now=S__
 예시:
 
 ```text
-now=S27
+now=S29
 ```
 
 해석 규칙:
 
 - `now`는 현재 진행할 슬라이스 번호다.
-- `<branch>`는 `now`의 소문자 형태다. 예: `S27` -> `s27`
+- `<branch>`는 `now`의 소문자 형태다. 예: `S29` -> `s29`
 - `<next>`는 `contract/slice-index.md` 기준 다음 슬라이스다.
 - assistant는 `contract/slice-index.md`와 `contract/dod.md`를 기준으로 현재 슬라이스 범위를 판단한다.
 
@@ -42,7 +42,7 @@ now=S27
 
 ## 2. Protocol Scope
 
-이 프로토콜은 S24~S30.5에서 사용한다.
+이 프로토콜은 S24~S32에서 사용한다.
 
 대상:
 
@@ -51,15 +51,25 @@ now=S27
 - S26 배포 v0.1
 - S27 docker-compose 최소 재현
 - S28 환경 / 시크릿 / 로그 / 최소 모니터링 기본
-- S29 README
-- S30 Final Freeze
-- S30.5 CloudFront Demo Integration
+- S29 Query / Index Audit + Demo Data Scale
+- S30 CloudFront Demo Integration
+- S31 README / Portfolio Finalization
+- S32 Final Freeze
 
 사용하지 않는 것:
 
 - build protocol의 kickoff / CP / NEXT / LEARN / REVIEW CP 방식
 - 비즈니스 로직 구현 슬라이스 방식
 - 새 기능 발굴 방식
+
+S24 이후의 기본 방식:
+
+- 한 슬라이스마다 새 채팅을 연다.
+- 이 ops protocol 또는 starter를 기준으로 진행한다.
+- `now=S__`를 지정한다.
+- assistant는 해당 슬라이스 전체 진행 절차를 하나의 runbook으로 출력한다.
+- 진행 중 막히면 로그, 화면 상태, 명령 결과를 붙여넣고 자연어로 질문한다.
+- 사용자가 `Ops Runtime Context`를 함께 제공하면 현재 AWS / 배포 / Docker / CloudFront 실제 상태의 source of truth로 사용한다.
 
 ---
 
@@ -80,44 +90,16 @@ S24 이후에는 아래 원칙을 최우선으로 둔다.
 
 기존 주문 / 결제 / 환불 / 취소 / 조회 / 동시성 흐름은 Core Commerce Flow로 닫힌 상태로 본다.
 
-S30.5 공개 데모의 목표는 “모든 기능 공개”가 아니라, Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 CloudFront HTTPS Demo URL에서 브라우저로 재현 가능하게 만드는 것이다.
-
-S30.5에서 assistant는 아래 흐름을 공개 데모 기본 대상으로 간주한다.
-
-- 회원가입
-- 이메일 인증코드 표시 / 입력
-- 이메일 로그인
-- 상품 목록 / 상세 / 검색
-- 장바구니 담기 / 수량 변경 / 삭제
-- 주문 생성
-- KakaoPay test 결제 ready / approve / callback
-- 내 주문 목록 / 상세
-- 주문 취소
-- 환불 요청 생성
-
-S30.5에서 assistant는 아래 흐름을 기본 공개 데모 대상에서 제외한다.
-
-- Google OAuth2 기본 로그인
-- 관리자 화면
-- 환불 승인 / 거절 / 처리
-- 운영 PG 환불 / 정산 / 운영 결제 취소 검증
-- 동시성 테스트 화면
-- actuator public endpoint 노출
-- 운영 모니터링 고도화
-
-KakaoPay test 결제는 S30.5의 우선 smoke 목표로 둔다. 단, provider / credential / callback 상태가 불안정해 데모가 깨질 경우 local/mock payment flow를 fallback으로 사용한다.
-
-이메일 인증코드 표시는 demo/dev convenience로만 사용하며, 운영 인증 정책으로 설명하지 않는다.
-
 S24 이후는 기능 추가가 아니라 아래를 위한 단계다.
 
 - CI 자동 검증
 - AWS 최소 인프라와 배포 검증
 - Docker 기반 로컬 재현성
 - 환경 / 시크릿 / 로그 / 최소 모니터링 정리
-- README 실행 / 방어 문서화
-- Final Freeze
+- Query / Index Audit과 성능 근거 확보
 - CloudFront 기반 공개 데모 진입점 정리
+- README / 지원용 포트폴리오 문구 정리
+- Final Freeze
 
 ---
 
@@ -126,16 +108,16 @@ S24 이후는 기능 추가가 아니라 아래를 위한 단계다.
 새 채팅 시작 프롬프트 예시:
 
 ```text
-now=S27
+now=S29
 
-S27을 ops protocol 기준으로 진행해줘.
+S29를 ops protocol 기준으로 진행해줘.
 기존 build protocol의 kickoff / CP / learn / review 형식은 사용하지 말고,
-큰그림 설명 → 자세한 Step-by-Step Runbook → 완료 기준 + commit/PR 가이드 순서로 출력해줘.
+큰그림 설명 → 자세한 Step-by-Step Runbook → 완료 기준 + Git / Commit / PR Guide 순서로 출력해줘.
 ```
 
 assistant는 다음을 해야 한다.
 
-- 현재 슬라이스가 S24~S30.5 범위인지 확인한다.
+- 현재 슬라이스가 S24~S32 범위인지 확인한다.
 - `contract/ops-protocol.md`, `contract/slice-index.md`, `contract/dod.md`를 확인한다.
 - 필요한 경우 code repo의 현재 파일을 확인한다.
 - 사용자가 `Ops Runtime Context`를 함께 제공한 경우, 해당 context를 현재 실행 환경의 기준으로 삼는다.
@@ -147,7 +129,7 @@ assistant는 다음을 해야 한다.
 
 ## 5. Output Modes
 
-S24~S30.5에서는 아래 모드만 사용한다.
+S24~S32에서는 아래 모드만 사용한다.
 
 ### runbook
 
@@ -215,11 +197,26 @@ assistant는 보조 섹션을 줄인 만큼 `Step-by-Step Runbook`에 설명 자
 
 각 step은 사용자가 실제로 따라 할 수 있도록 충분히 쪼갠다.
 
+특히 아래 구간은 뭉뚱그리지 않는다.
+
+- AWS Console에서 값 찾기
+- AWS 리소스 생성 / 설정 변경
+- macOS 로컬 터미널 명령
+- EC2 SSH 접속 후 터미널 명령
+- Docker Desktop / Docker Compose 작업
+- 브라우저에서 endpoint 확인
+- GitHub Actions 화면 확인
+- 파일 수정
+- secret / env 값 입력
+- 성능 측정 도구 실행
+- MySQL EXPLAIN 확인
+- CloudFront behavior / origin / cache policy 확인
+
 ---
 
 ## 6-0. Notion-Friendly Output Rule
 
-S24~S30.5 runbook은 Notion에 붙여넣어 작업 기록으로 사용할 수 있으므로, assistant는 markdown table을 기본 출력 형식으로 사용하지 않는다.
+S24~S32 runbook은 Notion에 붙여넣어 작업 기록으로 사용할 수 있으므로, assistant는 markdown table을 기본 출력 형식으로 사용하지 않는다.
 
 기본 출력은 아래 형식을 우선한다.
 
@@ -244,6 +241,8 @@ assistant는 아래 경우에만 table을 사용할 수 있다.
 - 실패 시 확인
 - 보안 / 비용 / 시크릿 주의
 - Config Anatomy
+- 성능 측정 결과 요약
+- EXPLAIN 결과 요약
 
 ---
 
@@ -264,32 +263,11 @@ runbook의 첫 섹션은 `큰그림 설명`으로 작성한다.
 
 목표는 사용자가 Step-by-Step을 시작하기 전에 "내가 지금 무엇을 만들고 있는지"를 이해하는 것이다.
 
-예시 형식:
-
-```text
-현재 상태:
-- S24에서 CI가 추가되어 push/PR마다 자동 검증이 가능해졌다.
-- S25에서 EC2/RDS가 준비되고 EC2에서 RDS 접속이 확인됐다.
-- S26에서 EC2에 앱이 기동되고 health/catalog smoke가 확인됐다.
-
-이번 목표:
-- S27에서는 Docker Compose로 app + mysql을 한 번에 띄워 새 환경에서 로컬 재현 가능하게 만든다.
-
-완료 후 구조:
-- clone 후 .env 준비
-- docker compose up
-- /api/health 확인
-- local adapter / dummy env로 외부 provider 없이 최소 실행
-
-설명용 한 문장:
-- Docker Compose로 app과 MySQL을 함께 실행해, 새 환경에서도 로컬 최소 실행을 재현할 수 있게 했습니다.
-```
-
 ---
 
 ## 6-B. Step-by-Step Runbook Rule
 
-`Step-by-Step Runbook`은 S24~S30.5 출력의 핵심이다.
+`Step-by-Step Runbook`은 S24~S32 출력의 핵심이다.
 
 assistant는 보조 섹션을 줄인 대신, 각 step을 실제 작업 가능한 단위로 자세히 작성한다.
 
@@ -338,12 +316,14 @@ assistant는 보조 섹션을 줄인 대신, 각 step을 실제 작업 가능한
 - Docker / CI / 배포 / Actuator / CloudFront 공개 경로에 영향을 주는 step
 - macOS 로컬 터미널과 EC2 SSH 터미널이 섞일 수 있는 step
 - 사용자가 처음 접하는 도구나 화면을 사용하는 step
+- 성능 측정 결과를 포트폴리오 근거로 사용할 step
+- Flyway migration을 추가하거나 인덱스를 변경하는 step
 
 ---
 
 ## 6-C. Step Understanding Check Rule
 
-S24~S30.5의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어느 정도 이해하고 다음 step으로 넘어가야 하는지 표시한다.
+S24~S32의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 어느 정도 이해하고 다음 step으로 넘어가야 하는지 표시한다.
 
 ### A 단계
 
@@ -354,6 +334,7 @@ S24~S30.5의 Step-by-Step Runbook에서는 각 주요 step마다 사용자가 �
 - README / 면접에서 설명할 수 있어야 한다.
 - 사용자가 값을 잘못 입력하면 리소스 비용, 접속 실패, secret 노출, 배포 실패가 생길 수 있다.
 - AWS 리소스 생성 / 삭제 / 공개 범위 / DB 접속 / CI 실패 원인 확인과 직접 관련된다.
+- 인덱스 변경 / Flyway migration / 성능 수치 기록처럼 포트폴리오 근거가 되는 변경이다.
 
 A 단계에서는 사용자가 최소한 아래를 이해해야 한다.
 
@@ -390,7 +371,7 @@ C 단계는 runbook에서 깊게 설명하지 않는다.
 
 ## 6-D. Execution Surface Rule
 
-S24~S30.5의 runbook은 사용자가 처음 접하는 도구와 화면이 많으므로, assistant는 각 주요 step마다 “어디서 실행하는지”를 명확히 표시한다.
+S24~S32의 runbook은 사용자가 처음 접하는 도구와 화면이 많으므로, assistant는 각 주요 step마다 “어디서 실행하는지”를 명확히 표시한다.
 
 assistant는 각 주요 step에 아래 중 하나를 표시한다.
 
@@ -403,6 +384,8 @@ assistant는 각 주요 step에 아래 중 하나를 표시한다.
 - 실행 위치: 브라우저
 - 실행 위치: IntelliJ
 - 실행 위치: README / docs 파일 편집
+- 실행 위치: MySQL shell
+- 실행 위치: 성능 측정 도구
 
 assistant는 사용자가 아직 설치하거나 설정했다고 확인하지 않은 CLI 도구를 기본 경로로 사용하지 않는다.
 
@@ -416,6 +399,8 @@ assistant는 사용자가 아직 설치하거나 설정했다고 확인하지 �
 - docker compose plugin
 - secret scanning tool
 - deployment helper script
+- k6
+- ApacheBench
 
 CLI 도구가 꼭 필요하다면 assistant는 먼저 아래를 명확히 말한다.
 
@@ -428,7 +413,7 @@ CLI 도구가 꼭 필요하다면 assistant는 먼저 아래를 명확히 말한
 기본 원칙은 아래와 같다.
 
 - 화면에서 쉽게 확인 가능한 것은 먼저 UI / Console / 브라우저 기준으로 안내한다.
-- CLI는 반복 작업, 자동화, 로그 확인, 파일 생성처럼 명확한 장점이 있을 때만 사용한다.
+- CLI는 반복 작업, 자동화, 로그 확인, 파일 생성, 측정, DB 실행계획 확인처럼 명확한 장점이 있을 때만 사용한다.
 - CLI를 사용할 때도 “어디에 입력하는 명령인지”를 반드시 표시한다.
 - macOS 로컬 터미널 명령과 EC2 SSH 접속 후 터미널 명령을 섞지 않는다.
 - 브라우저에서 확인하면 충분한 health / endpoint / demo URL 확인은 브라우저 확인을 우선하고, curl은 보조 검증으로 둔다.
@@ -438,7 +423,7 @@ CLI 도구가 꼭 필요하다면 assistant는 먼저 아래를 명확히 말한
 
 ## 6-E. Config / Workflow Anatomy Rule
 
-S24~S30.5에서는 사용자가 처음 접하는 설정 파일과 workflow 파일이 많으므로, assistant는 새로 생성하거나 크게 수정하는 설정 파일에 대해 최소 해부 설명을 제공한다.
+S24~S32에서는 사용자가 처음 접하는 설정 파일과 workflow 파일이 많으므로, assistant는 새로 생성하거나 크게 수정하는 설정 파일에 대해 최소 해부 설명을 제공한다.
 
 대상 예시:
 
@@ -450,6 +435,9 @@ S24~S30.5에서는 사용자가 처음 접하는 설정 파일과 workflow 파�
 - Actuator / logging / metrics 관련 설정
 - README의 실행 명령 블록
 - CloudFront / CORS / cache policy 관련 설정
+- 성능 측정 스크립트
+- 대량 데이터 generator
+- Flyway index migration
 
 assistant는 설정 파일을 출력한 뒤 `Config Anatomy`를 추가한다.
 
@@ -475,7 +463,7 @@ Config Anatomy는 runbook 실행성을 해치지 않는 선에서 작성한다.
 
 ## 6-F. File Edit Delivery Rule
 
-S24~S30.5 runbook에서 코드 / 설정 파일 수정이 필요한 경우, assistant는 사용자가 파일을 이해하고 직접 수정할 수 있는 방식을 우선한다.
+S24~S32 runbook에서 코드 / 설정 파일 수정이 필요한 경우, assistant는 사용자가 파일을 이해하고 직접 수정할 수 있는 방식을 우선한다.
 
 기본 원칙:
 
@@ -571,6 +559,9 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - secret / env key
 - README 내용
 - docs repo와 code repo 불일치 여부
+- Flyway migration 존재 여부와 버전
+- catalog bootstrap 구조
+- 현재 active query와 repository method
 
 확인 대상:
 
@@ -586,6 +577,8 @@ assistant는 아래 질문에 대해 repo를 확인하고 답해야 한다.
 - repo의 현재 상태와 사용자의 로컬 상태가 다를 수 있다.
 - 불일치 가능성이 있으면 명확히 말한다.
 - 추측으로 파일명이나 설정 키를 만들지 않는다.
+
+---
 
 ## 9-A. Ops Runtime Context Rule
 
@@ -621,6 +614,7 @@ assistant는 아래 값을 repo 코드만 보고 추측하지 않는다.
 - verification URLs
 - installed tool state
 - not-yet-configured infrastructure state
+- Docker / compose state
 - CloudFront distribution domain
 - S3 bucket / frontend origin
 - API origin / behavior / cache policy
@@ -672,6 +666,7 @@ assistant는 secret 값을 요구하지 않는다.
 - cloud console UI
 - 보안그룹 / 네트워크 설정
 - CloudFront / S3 / cache policy / origin request policy / CORS 관련 현재 UI 또는 정책
+- k6 / ApacheBench 등 성능 측정 도구의 설치 방식 또는 명령 차이
 
 기억만으로 다음을 단정하지 않는다.
 
@@ -682,12 +677,13 @@ assistant는 secret 값을 요구하지 않는다.
 - 지원 중단 여부
 - 요금
 - CloudFront 정책 이름 / 현재 UI 위치
+- 성능 측정 도구의 최신 설치 방식
 
 ---
 
 ## 10-A. Web Search Handoff Rule
 
-S24~S30.5는 기본적으로 GitHub 연결 기준으로 진행한다.
+S24~S32는 기본적으로 GitHub 연결 기준으로 진행한다.
 
 assistant는 먼저 docs repo와 code repo를 확인해 현재 슬라이스의 runbook 작성 가능 여부를 판단한다.
 
@@ -704,6 +700,7 @@ Web Search Handoff가 필요한 대표 상황은 아래와 같다.
 - GitHub Actions 최신 action 버전이나 권장 설정 확인이 필요한 경우
 - Docker / Docker Compose 최신 설치 방식이나 명령 차이가 필요한 경우
 - CloudFront / S3 / cache policy / origin request policy / CORS 관련 현재 UI 또는 정책 확인이 필요한 경우
+- 성능 측정 도구의 설치 / 사용 방식이 현재 시점에서 확인되어야 하는 경우
 - 공식 문서 기준 확인 없이는 설정값을 확정하기 어려운 경우
 - 현재 시점의 cloud provider 정책 / 제한 / 지원 여부 확인이 필요한 경우
 
@@ -732,7 +729,7 @@ assistant는 Web Search Handoff 상황에서 runbook 초안을 함께 출력하�
 
 ## 11. Code / Config Output Rule
 
-S24~S30.5에서 필요한 코드와 설정 파일은 ops protocol 안에서 출력한다.  
+S24~S32에서 필요한 코드와 설정 파일은 ops protocol 안에서 출력한다.  
 build protocol을 부분 사용하지 않는다.
 
 파일 변경은 아래 형식으로 출력한다.
@@ -756,9 +753,10 @@ build protocol을 부분 사용하지 않는다.
 
 - 기존 파일 전체를 불필요하게 덮어쓰지 않는다.
 - Java business logic 변경은 blocker가 아닌 이상 열지 않는다.
-- CI / Docker / 배포 / 환경 / 로그 / README / CloudFront demo에 필요한 최소 코드와 설정만 출력한다.
+- CI / Docker / 배포 / 환경 / 로그 / README / CloudFront demo / 성능 측정 / 인덱스 검증에 필요한 최소 코드와 설정만 출력한다.
 - 설정 파일은 profile / env / secret 영향을 명확히 구분한다.
 - 파일 출력 후 반드시 적용 방법과 검증 방법을 같이 제시한다.
+- 인덱스 변경이 필요하면 기존 적용 완료 가능성이 있는 Flyway V1~V4를 직접 수정하지 않고 신규 migration으로만 반영한다.
 
 ---
 
@@ -778,6 +776,8 @@ real secret은 절대 출력하거나 요구하지 않는다.
 - `.env` 실값
 - DB production password
 - CloudFront / AWS 계정 관련 민감 설정값
+- pem file content
+- full `/etc/moonseo/moonseo-dev.env` content
 
 규칙:
 
@@ -786,6 +786,7 @@ real secret은 절대 출력하거나 요구하지 않는다.
 - GitHub Actions secret 값은 채팅에 붙여넣지 않는다.
 - `.env`는 커밋하지 않는다.
 - `.env.example`에는 dummy 값만 둔다.
+- 성능 측정용 seed data / demo data에는 real user 개인정보를 넣지 않는다.
 
 허용되는 dummy 예시:
 
@@ -893,7 +894,7 @@ slice 번호를 사용하면 안 되는 곳은 아래와 같다.
 - environment: `dev`, `demo`, `prod` 중 하나
 - role: `api`, `mysql`, `rds`, `key`, `sg`, `cloudfront`, `frontend`, `origin` 등 리소스 역할
 
-현재 S25~S30.5의 기본 environment label은 `dev`로 둔다.
+현재 S25~S32의 기본 environment label은 `dev`로 둔다.
 
 - `dev`: 개발 / 검증 / 최소 배포 확인용 환경
 - `demo`: 사용자가 명시적으로 공개 데모 환경으로 이름 붙이기로 선택한 경우에만 사용
@@ -914,7 +915,7 @@ moonseo-dev-frontend-origin
 moonseo-dev-api-origin
 ```
 
-S25~S30.5 runbook에서 리소스명이나 설정값을 제안할 때는 slice 번호가 아니라 project / environment / role 기준으로 작성한다.
+S25~S32 runbook에서 리소스명이나 설정값을 제안할 때는 slice 번호가 아니라 project / environment / role 기준으로 작성한다.
 
 사용자가 명시적으로 다른 environment label을 선택하지 않는 한, AWS / Docker / env / README 실행 예시에는 `moonseo-dev-*` 기준 이름을 사용한다.
 
@@ -924,7 +925,7 @@ S25~S30.5 runbook에서 리소스명이나 설정값을 제안할 때는 slice �
 
 ## 14-B. AWS Beginner Execution Surface Rule
 
-S25~S26과 S30.5의 AWS 작업은 기본적으로 AWS Console 기준으로 안내한다.
+S25~S26과 S30의 AWS 작업은 기본적으로 AWS Console 기준으로 안내한다.
 
 assistant는 사용자가 AWS CLI 사용을 명시적으로 선택하거나, AWS CLI 설치 / 인증 설정이 완료되었다고 확인하기 전까지 `aws ec2 ...`, `aws rds ...`, `aws cloudfront ...`, `aws s3 ...` 같은 AWS CLI 명령을 기본 경로로 제시하지 않는다.
 
@@ -948,7 +949,7 @@ assistant는 각 step에서 사용자가 어디에 있는지 혼동하지 않도
 
 S25~S26에서 EC2 public DNS, EC2 public IP, RDS endpoint, security group 설정처럼 AWS Console에서 쉽게 확인 가능한 값은 우선 AWS Console 기준으로 안내한다.
 
-S30.5에서 CloudFront distribution domain, origin domain, behavior, CORS, cache policy, origin request policy처럼 AWS Console에서 쉽게 확인 가능한 값은 우선 AWS Console 기준으로 안내한다.
+S30에서 CloudFront distribution domain, origin domain, behavior, CORS, cache policy, origin request policy처럼 AWS Console에서 쉽게 확인 가능한 값은 우선 AWS Console 기준으로 안내한다.
 
 AWS CLI는 아래 조건을 모두 만족할 때만 사용한다.
 
@@ -967,12 +968,12 @@ S25~S26의 기본 경로는 아래 순서다.
 4. EC2 SSH 터미널에서 Java 설치 / env file 작성 / systemd 실행
 5. 브라우저 또는 curl로 health 확인
 
-S30.5의 기본 경로는 아래 순서다.
+S30의 기본 경로는 아래 순서다.
 
 1. AWS Console에서 CloudFront / S3 / origin / behavior 설정 확인
 2. 브라우저에서 demo URL 확인
 3. 필요한 경우 macOS 로컬 터미널에서 curl로 보조 검증
-4. README Demo 섹션에 공개 데모 접근 방법 보강
+4. S31 README Demo 섹션에 반영할 값 정리
 
 assistant는 “AWS에서 값 조회” 같은 모호한 표현을 쓰지 않는다.
 
@@ -1017,81 +1018,61 @@ S28 기준:
 
 ---
 
-## 17. README Rule
+## 17. Query / Index Audit + Demo Data Scale Rule
 
 S29 기준:
 
-README는 포장 문서가 아니라 실행 / 방어 문서다.
+- 목적은 성능 수치를 억지로 만드는 것이 아니라, 최종 active query 기준으로 인덱스와 실행계획을 점검하고 필요한 경우에만 보정하는 것이다.
+- demo catalog data는 프론트 시연과 검색 / 정렬 / 페이지네이션 확인이 가능한 수백 권 규모로 확장할 수 있다.
+- 성능 측정용 synthetic data는 demo bootstrap data와 분리한다.
+- 성능 측정용 synthetic data는 local 또는 dev 측정 전용으로 사용하고, 기본 데모 실행에 포함하지 않는다.
+- 기존 적용 완료 가능성이 있는 Flyway V1~V4는 직접 수정하지 않는다.
+- 인덱스 변경이 필요하면 신규 migration으로만 반영한다.
+- 대표 조회 API 2~3개를 대상으로 before 측정, EXPLAIN 확인, 필요한 경우 after 측정을 수행한다.
+- 카탈로그 LIKE contains 검색의 한계는 인정하되, FULLTEXT / 검색 엔진 / QueryDSL은 current scope에서 제외한다.
+- 성능 수치는 실제 측정한 값만 README / 포트폴리오에 사용한다.
+- 인덱스 변경이 없더라도 대표 조회 경로의 실행계획과 기존 인덱스 사용 여부를 확인하면 S29의 핵심 목적을 충족할 수 있다.
 
-포함할 것:
+S29에서 다룰 수 있는 대표 후보:
 
-- 프로젝트 개요
-- 실행 방법
-- profile / env 설정 방법
-- CI 상태
-- Docker 재현 방법
-- 배포 확인 방법
-- 핵심 비즈니스 흐름
-- 주요 설계 결정 요약
-- 트레이드오프 / 리스크
-- 검증 포인트
-- Core / Post-Core / Reserved 범위
-- Catalog bootstrap 방법
-- health / logging / metrics 확인 방법
+- catalog 목록
+- catalog 검색
+- catalog 상세
+- 내 주문 목록
+- 내 주문 상세
+- 필요한 경우 payment / refund 조회 경로
 
-제외할 것:
+S29에서 열지 않는 것:
 
-- 초안 API spec 복붙
-- 모든 Decision Log 전문 나열
-- 장황한 설계 원문 복붙
-- 과한 자기소개식 포장
-- 실제 secret 값
+- 검색 엔진
+- FULLTEXT 검색 도입
+- QueryDSL 도입
+- 모든 API 성능 측정
+- 운영급 부하 테스트
+- 운영 DB에 성능 측정용 대량 데이터 투입
+- 성능 수치 생성을 위한 억지 튜닝
 
 ---
 
-## 18. Final Freeze Rule
+## 18. CloudFront Demo Integration Rule
 
 S30 기준:
 
-목적은 새 작업을 여는 것이 아니라 닫는 것이다.
-
-확인할 것:
-
-- CI green
-- health 200
-- README와 실제 실행 방법 일치
-- key / token 노출 0
-- `.env` 미커밋
-- core scope와 reserved scope 일치
-- 배포 또는 로컬 재현 경로 확인
-- docs와 code의 큰 불일치 없음
-
-S30 이후:
-
-- Core Line 범위는 더 넓히지 않는다.
-- 새 기능은 Post-Core 또는 Reserved 재편을 먼저 판단한다.
-- 미세 polish 반복은 금지한다.
-
----
-
-## 19. CloudFront Demo Integration Rule
-
-S30.5 기준:
-
-- S30.5는 S30 이후 공개 데모 진입점만 추가하는 CloudFront Demo Integration add-on이다.
-- S30.5는 비즈니스 로직 확장이 아니다.
-- S30.5에서는 새 주문 / 결제 / 환불 / 배송 / 관리자 기능을 열지 않는다.
+- S30은 공개 데모 진입점만 추가하는 CloudFront Demo Integration 구간이다.
+- S30은 비즈니스 로직 확장이 아니다.
+- S30에서는 새 주문 / 결제 / 환불 / 배송 / 관리자 기능을 열지 않는다.
 
 포함할 것:
 
-- CloudFront demo entrypoint
+- CloudFront HTTPS demo entrypoint
 - 프론트 정적 파일 공개 경로
 - 백엔드 `/api/**` 연결
 - CORS 확인
 - Authorization header 전달 확인
+- query string 전달 확인
 - API cache disabled 확인
 - demo data / smoke
-- README Demo 섹션 보강
+- S31 README Demo 섹션에 반영할 값 정리
 
 제외할 것:
 
@@ -1102,12 +1083,88 @@ S30.5 기준:
 - 새 비즈니스 기능
 - 고급 보안 설정
 - 복잡한 캐시 최적화
+- 관리자 화면 데모
+- 환불 승인 / 거절 / 처리 화면
+- 운영 PG 환불 / 정산 검증
+- 실제 금전 거래가 발생하는 운영 결제
 
-S30.5에서는 CloudFront / S3 / origin / behavior / cache policy / origin request policy / CORS 관련 최신 UI 또는 정책이 중요할 수 있으므로, 필요한 경우 Web Search Handoff를 먼저 요청한다.
+S30에서는 CloudFront / S3 / origin / behavior / cache policy / origin request policy / CORS 관련 최신 UI 또는 정책이 중요할 수 있으므로, 필요한 경우 Web Search Handoff를 먼저 요청한다.
 
 ---
 
-## 20. Decision Checkpoint Rule
+## 19. README / Portfolio Finalization Rule
+
+S31 기준:
+
+README는 포장 문서가 아니라 실행 / 방어 문서다.
+
+포함할 것:
+
+- 프로젝트 개요
+- 로컬 실행 방법
+- Docker Compose 실행 방법
+- AWS 배포 확인 방법
+- CloudFront Demo URL / Demo Account / Demo flows / Demo limitations
+- CI 상태
+- profile / env 설정 방법
+- Catalog data provision policy
+- Query / Index Audit 결과 요약
+- 대표 조회 API 성능 / EXPLAIN 근거 요약
+- 핵심 비즈니스 흐름
+- 주요 설계 결정 요약
+- 트레이드오프 / 리스크
+- Core / Post-Core / Reserved 범위
+- health / logging / metrics 확인 방법
+- 지원용 프로젝트 요약 문구
+
+제외할 것:
+
+- 초안 API spec 그대로 복붙
+- 모든 Decision Log 전문 나열
+- 장황한 설계 원문 복붙
+- 과한 자기소개식 포장
+- 실제 secret 값
+- 새로운 기능 구현
+- README 작성을 이유로 한 코드 범위 확장
+
+규칙:
+
+- 현재 active scope 기준으로만 작성한다.
+- 실제 실행 가능한 경로와 확인 가능한 검증 방법만 적는다.
+- 성능 수치는 실제 측정한 값만 적는다.
+- CloudFront Demo 정보는 S30에서 확인한 실제 값 기준으로 적는다.
+- Decision Log는 핵심 결정만 요약하고 전문을 나열하지 않는다.
+- Demo limitation에는 Google OAuth2 기본 데모 제외, 관리자 화면 제외, 환불 승인/거절/처리 제외, 운영 PG 환불/정산 제외, 동시성 테스트 화면 제외, actuator 공개 화면 제외를 명시한다.
+
+---
+
+## 20. Final Freeze Rule
+
+S32 기준:
+
+목적은 새 작업을 여는 것이 아니라 닫는 것이다.
+
+확인할 것:
+
+- CI green
+- `/api/health` 200
+- Docker 또는 local 재현 경로 확인
+- EC2 배포 health 확인
+- CloudFront demo smoke 성공
+- README와 실제 실행 방법 일치
+- key / token / `.env` / pem 노출 0
+- docs와 code의 큰 불일치 없음
+- current scope와 Reserved / Post-Core 범위 일치
+
+S32 이후:
+
+- Core Line 범위는 더 넓히지 않는다.
+- 새 기능은 Post-Core 또는 Reserved 재편을 먼저 판단한다.
+- 미세 polish 반복은 금지한다.
+
+---
+
+## 21. Decision Checkpoint Rule
 
 아래는 사용자에게 먼저 확인한다.
 
@@ -1118,6 +1175,8 @@ S30.5에서는 CloudFront / S3 / origin / behavior / cache policy / origin reque
 - public exposure 범위
 - secret 저장 위치
 - Docker image registry 사용 여부
+- 성능 측정 도구 설치 여부
+- 신규 Flyway migration으로 인덱스 변경 여부
 - HTTPS / 도메인처럼 current line 제외 범위 진입 여부
 - CloudFront / S3 / 공개 demo URL 관련 비용 또는 public exposure 범위
 
@@ -1141,10 +1200,11 @@ Decision Checkpoint
 - health 확인 명령
 - 로그 확인 명령
 - 불필요한 polish 생략 여부
+- S29의 대표 조회 API 2~3개 초안
 
 ---
 
-## 21. Branch / Commit Rule
+## 22. Branch / Commit Rule
 
 S24 이후에도 repo 변경이 있으면 slice branch를 만든다.
 
@@ -1158,7 +1218,8 @@ s27
 s28
 s29
 s30
-s30.5
+s31
+s32
 ```
 
 AWS 콘솔 작업처럼 repo 변경이 없는 작업은 별도 branch가 없을 수 있다.
@@ -1171,9 +1232,10 @@ S25: document AWS infrastructure setup
 S26: deploy app to EC2
 S27: add docker compose runtime
 S28: add actuator and logging baseline
-S29: write README
-S30: freeze core implementation line
-S30.5: add CloudFront demo entrypoint
+S29: audit query indexes and scale demo data
+S30: add CloudFront demo entrypoint
+S31: finalize README and portfolio summary
+S32: freeze core implementation line
 ```
 
 커밋 금지:
@@ -1187,10 +1249,11 @@ S30.5: add CloudFront demo entrypoint
 - local-only temporary log
 - generated build output
 - IDE personal files
+- 성능 측정용 대량 생성 결과물 중 불필요하게 큰 파일
 
 ---
 
-## 22. Verification Rule
+## 23. Verification Rule
 
 각 슬라이스는 완료 기준을 화면 / 명령 / 응답값으로 확인해야 한다.
 
@@ -1209,16 +1272,14 @@ S30.5: add CloudFront demo entrypoint
 
 ---
 
-## 23. Slice-Specific Guide
+## 24. Slice-Specific Guide
 
 ### S24 — CI 최소
 
 Goal:
-
 - GitHub Actions로 build / test 자동 검증의 최소 형태를 닫는다.
 
 Include:
-
 - GitHub Actions workflow
 - 최소 test 실행
 - 실패 로그 가시성
@@ -1226,14 +1287,12 @@ Include:
 - DB 검증 방식 고정
 
 Exclude:
-
 - CD
 - 복잡한 matrix build
 - 실제 provider secret 사용
 - 외부 PG / KakaoPay 실연동
 
 Verify:
-
 - CI 성공 1회
 - 실패 로그 확인 가능
 - dummy env로 context load 성공
@@ -1243,11 +1302,9 @@ Verify:
 ### S25 — AWS 인프라
 
 Goal:
-
 - EC2 / RDS 기반 최소 인프라를 준비한다.
 
 Include:
-
 - EC2 생성
 - RDS 생성
 - 보안그룹 설정
@@ -1255,7 +1312,6 @@ Include:
 - 환경변수 기반 접속정보 분리
 
 Exclude:
-
 - CD
 - HTTPS / 도메인
 - 관측 고도화
@@ -1265,7 +1321,6 @@ Exclude:
 - NAT Gateway
 
 Verify:
-
 - EC2에서 RDS 접속 성공 1회
 
 ---
@@ -1273,11 +1328,9 @@ Verify:
 ### S26 — 배포 v0.1
 
 Goal:
-
 - EC2에서 앱이 기동되고 핵심 흐름 최소 1개가 재현되는 상태를 만든다.
 
 Include:
-
 - EC2에서 app 실행
 - RDS 연결
 - 외부 API 접근 가능
@@ -1285,7 +1338,6 @@ Include:
 - 필요 시 demo 배포 환경에서 catalog bootstrap importer 명시적 1회 실행
 
 Exclude:
-
 - CD
 - HTTPS / 도메인
 - 운영급 장애 대응
@@ -1293,7 +1345,6 @@ Exclude:
 - production-hardening 과투자
 
 Verify:
-
 - 배포 주소에서 health 200
 - 배포 환경에서 핵심 시나리오 1회 성공
 - catalog paging/search 확인 가능
@@ -1303,25 +1354,21 @@ Verify:
 ### S27 — docker-compose 최소 재현
 
 Goal:
-
 - 새 환경에서 로컬 최소 재현 경로를 고정한다.
 
 Include:
-
 - `app + mysql` compose
 - clone -> compose up -> app 실행 흐름
 - 외부 의존 폴백 / 스킵 정책
 - `.env.example`
 
 Exclude:
-
 - 운영 전체 재현
 - 외부 서비스 완전 에뮬레이션
 - 실제 provider secret 포함
 - 복잡한 observability stack
 
 Verify:
-
 - 새 환경에서 1회 재현 가능
 - `docker compose up` 후 health 확인 가능
 
@@ -1330,11 +1377,9 @@ Verify:
 ### S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
 
 Goal:
-
 - local / dev / prod 분리와 기본 로그 정책, 최소 모니터링 기준을 고정한다.
 
 Include:
-
 - profile 분리
 - secret 하드코딩 금지
 - 민감정보 로그 노출 금지
@@ -1344,7 +1389,6 @@ Include:
 - 핵심 거래 흐름용 counter/timer 2~5개
 
 Exclude:
-
 - Prometheus / Grafana / ELK / OpenSearch
 - APM
 - distributed tracing
@@ -1353,7 +1397,6 @@ Exclude:
 - 고급 보안 설정
 
 Verify:
-
 - profile 분리 확인
 - 로그 민감정보 노출 없음 확인
 - local/dev 또는 내부 접근 조건에서 actuator 확인
@@ -1362,87 +1405,58 @@ Verify:
 
 ---
 
-### S29 — README
+### S29 — Query / Index Audit + Demo Data Scale
 
 Goal:
-
-- 프로젝트 실행 / 정책 / 검증 포인트를 README 하나에 정리한다.
+- 최종 active query 기준으로 인덱스와 실행계획을 점검하고, 데모 데이터 규모와 성능 근거를 보강한다.
 
 Include:
-
-- 실행 방법
-- 핵심 정책
-- 트레이드오프 / 리스크
-- 검증 포인트
-- Core / Post-Core / Reserved 범위
-- Catalog data provision policy
-- 로그 / 최소 모니터링 정책
-- health / actuator 확인 방법
+- active query inventory
+- 기존 인덱스와 실제 쿼리 매핑
+- demo catalog data 수백 권 규모 확장
+- 성능 측정용 synthetic data generator
+- 대표 조회 API 2~3개 before 측정
+- EXPLAIN 확인
+- 필요한 경우 신규 Flyway migration으로 인덱스 조정
+- 인덱스 변경이 있는 경우 after 측정
+- README / 포트폴리오에 쓸 근거 문장 정리
 
 Exclude:
-
-- 초안 API spec 복붙
-- 장황한 설계 원문 복붙
-- 모든 Decision Log 전문 나열
-- 과한 자기소개식 포장
+- 검색 엔진
+- FULLTEXT
+- QueryDSL
+- 모든 API 측정
+- 운영급 부하 테스트
+- 기존 V1~V4 migration 수정
+- 성능 수치 생성을 위한 억지 튜닝
 
 Verify:
-
-- README만 보고 최소 실행 가능
-- catalog bootstrap 경로 / 방법 이해 가능
-- health / logging / metrics 확인 방법 이해 가능
+- demo data 확장 확인
+- synthetic data 생성 경로 확인
+- 대표 조회 API 측정 결과 확보
+- EXPLAIN 확인
+- 필요한 인덱스 변경만 신규 migration으로 반영
+- README / 포트폴리오에 쓸 성능 / 인덱스 근거 확보
 
 ---
 
-### S30 — Final Freeze
+### S30 — CloudFront Demo Integration
 
 Goal:
-
-- 현재 구현 라인을 최종 점검하고 범위를 고정한다.
-
-Include:
-
-- 최종 배포 확인
-- 민감정보 노출 점검
-- 문서 / 코드 범위 일치 확인
-- Core Implementation Line 동결
-
-Exclude:
-
-- 새 기능 추가
-- 미세 polish 반복
-- Post-Core 확장 선구현
-
-Verify:
-
-- health 200
-- key / token 노출 0
-- README와 실제 실행 방법 일치
-- CI green
-- 배포 또는 로컬 재현 경로 확인
-- 현재 범위와 reserved 범위 일치
-
----
-
-### S30.5 — CloudFront Demo Integration
-
-Goal:
-
 - CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
 
 Include:
-
 - CloudFront demo entrypoint
 - 프론트 정적 파일 공개 경로
 - 백엔드 `/api/**` 연결
 - CORS 확인
 - Authorization header 전달 확인
+- query string 전달 확인
 - API cache disabled 확인
 - demo data / smoke
-- README Demo 섹션 보강
+- S31 README Demo 섹션에 반영할 값 정리
 
 Exclude:
-
 - 운영급 도메인 고도화
 - CD
 - APM / tracing / dashboard
@@ -1450,20 +1464,80 @@ Exclude:
 - 새 비즈니스 기능
 - 고급 보안 설정
 - 복잡한 캐시 최적화
+- 관리자 화면 데모
+- 환불 승인 / 거절 / 처리 화면
+- 운영 PG 환불 / 정산 검증
 
 Verify:
-
 - CloudFront URL 접속 가능
 - 프론트 정적 화면 접근 가능
 - `/api/**` 요청이 백엔드로 전달됨
 - Authorization header 전달 확인
 - API cache disabled 확인
 - demo smoke 성공
-- README Demo 섹션 보강
+- S31 README에 반영할 demo 값 정리
 
 ---
 
-## 24. Completion Rule
+### S31 — README / Portfolio Finalization
+
+Goal:
+- S29/S30 결과를 포함해 README와 지원용 프로젝트 설명을 최종 정리한다.
+
+Include:
+- 실행 방법
+- Docker / 배포 / CloudFront Demo
+- 핵심 비즈니스 흐름
+- 주요 정책 요약
+- Query / Index Audit 결과
+- 성능 근거
+- 검증 포인트
+- 제한 범위
+- 지원용 요약 문구
+
+Exclude:
+- 새 기능 구현
+- 모든 Decision Log 전문 나열
+- 장황한 설계 원문 복붙
+- 실제 secret 값
+
+Verify:
+- README만 보고 실행 / 데모 / 검증 흐름 이해 가능
+- 포트폴리오용 강점 문구 정리
+- 실제 실행 방법과 README 불일치 없음
+
+---
+
+### S32 — Final Freeze
+
+Goal:
+- 새 작업을 열지 않고 최종 상태를 점검하고 Core Implementation Line을 동결한다.
+
+Include:
+- CI green
+- health 200
+- Docker/local 재현 경로 확인
+- CloudFront demo smoke
+- README와 실제 실행 방법 일치
+- secret 노출 0
+- docs/code 범위 일치
+
+Exclude:
+- 새 기능 추가
+- 미세 polish 반복
+- 성능 튜닝 추가 작업
+- Post-Core 확장 선구현
+
+Verify:
+- CI green
+- key / token / `.env` / pem 노출 0
+- README와 실제 실행 방법 일치
+- CloudFront demo smoke 성공
+- 현재 범위와 reserved 범위 일치
+
+---
+
+## 25. Completion Rule
 
 각 슬라이스는 아래가 충족되면 완료로 본다.
 
@@ -1486,6 +1560,6 @@ Stop Rule:
 - 사용자는 macOS 환경에서 작업한다.
 - 주요 개발 환경은 Java 17, Spring Boot 3, MySQL, JPA, Flyway, Gradle wrapper 기준이다.
 - 목표는 한국 신입 백엔드 취업용 포트폴리오 완성이다.
-- S24 이후에는 새 비즈니스 기능을 열지 않고, 이미 완성된 Core Commerce Flow를 CI / 배포 / 재현성 / 문서화 / 공개 데모 진입점으로 포장한다.
+- S24 이후에는 새 비즈니스 기능을 열지 않고, 이미 완성된 Core Commerce Flow를 CI / 배포 / 재현성 / 성능 근거 / 문서화 / 공개 데모 진입점으로 포장한다.
 - 사용자는 완벽주의 성향이 있으므로, blocker가 아닌 미세 개선은 제안하지 않는다.
 - 실행 가능성, 검증 가능성, 완주 가능성을 우선한다.
