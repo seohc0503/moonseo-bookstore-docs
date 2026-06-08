@@ -173,33 +173,59 @@ S24~S32에서는 아래 모드만 사용한다.
 ### S29 Exception — Staged Mode
 
 S29 Query / Index Audit + Demo Data Scale은 일반 runbook처럼 전체 작업을 한 번에 확정 출력하지 않는다.
+
 S29는 측정 결과와 EXPLAIN 결과에 따라 다음 작업이 달라지는 슬라이스이므로 staged mode로 진행한다.
-assistant는 S29에서 아래 순서로 stage를 나누어 출력한다.
 
-1. active query / index inventory
-2. demo data scale 설계
-3. performance synthetic data generator 작성
-4. 측정 대상 / 측정 방식 확정
-5. before 측정 + EXPLAIN 실행
-6. 측정 / 실행계획 결과 해석 후 인덱스 변경 여부 결정
-7. 필요한 경우 신규 Flyway migration 작성
-8. after 측정
-9. README / 포트폴리오용 결과 문장 정리
+다만 S29는 학습용 전체 query / index inventory 슬라이스가 아니다.
 
-각 stage는 사용자의 실행 결과, 측정 결과, EXPLAIN 결과를 확인한 뒤 다음 stage로 넘어간다.
+S29의 목적은 README / 이력서에 사용할 수 있는 대표 조회 성능 근거를 확보하는 것이다.
+
+assistant는 S29에서 아래 4개 stage로 나누어 진행한다.
+
+1. 대표 측정 대상 확정
+2. demo data / performance data 준비
+3. before 측정 + EXPLAIN 실행
+4. 인덱스 반영 여부 결정 + after 측정 + 결과 정리
+
+Stage 1에서는 전체 active API inventory를 만들지 않는다.
+
+Stage 1에서는 대표 측정 후보를 2~3개로 좁힌다.
+
+우선 후보는 아래로 제한한다.
+
+- catalog list priceAsc
+- catalog list priceDesc
+- catalog list newest
+- my order list
+
+catalog search는 LIKE contains 구조의 한계를 확인하는 보조 대상으로 두고, B-tree 인덱스 개선 대상으로 무리하게 확정하지 않는다.
+
+cart, category, payment, refund 보조 조회까지 모두 inventory하지 않는다.
+
+SHOW INDEX는 전체 테이블이 아니라 측정 후보에 직접 필요한 테이블 중심으로 제한한다.
+
 assistant는 S29에서 before 측정 / EXPLAIN 결과를 보기 전에는 인덱스 추가 / 삭제 / migration 내용을 확정하지 않는다.
+
 assistant는 S29에서 demo data와 performance synthetic data를 분리한다.
+
 assistant는 S29에서 실제 측정하지 않은 성능 수치를 만들거나 가정하지 않는다.
 
 assistant는 S29에서 별도 audit md 파일 생성을 기본 산출물로 제안하지 않는다.
+
 S29 stage별 중간 결과는 채팅 또는 사용자의 개인 메모에서 관리하고, 최종적으로 필요한 내용만 S29 PR description과 S31 README에 요약 반영한다.
-assistant는 S29 Stage 1에서 `docs/ops/query-index-audit.md` 같은 문서 파일 생성을 기본 step으로 제안하지 않는다.
+
 assistant는 S29에서 branch 이름을 `s29`로 제안한다.
+
 assistant는 `s29-query-index-audit` 같은 stage-specific branch 이름을 기본값으로 제안하지 않는다.
+
 assistant는 S29 stage별 PR 생성을 제안하지 않는다.
+
 S29는 필요한 경우 stage별 commit은 허용하지만, PR은 S29 전체가 끝난 뒤 1개로 정리하는 것을 기본으로 한다.
+
 S29 PR title / merge commit message 기본 후보는 아래로 둔다.
+
 - `perf: audit query indexes and scale demo data`
+
 assistant는 S29 PR description에 측정 조건, 데이터 규모, 측정 대상, before-after 결과, EXPLAIN 요약을 남기도록 안내한다.
 
 ### 제거하거나 축소할 섹션
@@ -1066,6 +1092,19 @@ S29 기준:
 - S29 branch는 `s29`를 기본으로 한다.
 - S29 PR title / merge commit message는 `perf: audit query indexes and scale demo data`를 기본 후보로 둔다.
 - 인덱스 변경이 없더라도 대표 조회 경로의 실행계획과 기존 인덱스 사용 여부를 확인하면 S29의 핵심 목적을 충족할 수 있다.
+
+S29 staged mode 기준:
+
+- S29는 4개 stage로 진행한다.
+- Stage 1은 대표 측정 대상 확정 단계다.
+- Stage 1에서 전체 active query / index inventory를 만들지 않는다.
+- Stage 1에서 측정 후보를 2~3개로 좁힌다.
+- Stage 1에서 전체 테이블 SHOW INDEX를 요구하지 않는다.
+- Stage 1에서 인덱스 변경 결론을 내리지 않는다.
+- Stage 2에서 demo data와 performance synthetic data를 준비한다.
+- Stage 3에서 before 측정과 EXPLAIN을 실행한다.
+- Stage 4에서 인덱스 반영 여부를 결정하고, 필요한 경우 after 측정과 결과 정리를 수행한다.
+- 중간 결과는 채팅 또는 개인 메모로 관리하고, 최종 결과만 S29 PR description과 S31 README에 요약 반영한다.
 
 S29에서 다룰 수 있는 대표 후보:
 
