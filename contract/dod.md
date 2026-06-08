@@ -1182,15 +1182,10 @@
     - README / 포트폴리오에 반영할 수 있는 성능 / 인덱스 근거 문장 정리
   
     - staged 진행 순서 고정
-      - Stage 1. active query / index inventory
-      - Stage 2. demo data scale 설계
-      - Stage 3. performance synthetic data generator 작성
-      - Stage 4. 측정 대상 / 측정 방식 확정
-      - Stage 5. before 측정 + EXPLAIN 실행
-      - Stage 6. 측정 / 실행계획 결과 해석 후 인덱스 변경 여부 결정
-      - Stage 7. 필요한 경우 신규 Flyway migration 작성
-      - Stage 8. after 측정
-      - Stage 9. README / 포트폴리오용 결과 문장 정리
+        - Stage 1. 대표 측정 대상 확정
+        - Stage 2. demo data / performance data 준비
+        - Stage 3. before 측정 + EXPLAIN 실행
+        - Stage 4. 인덱스 반영 여부 결정 + after 측정 + 결과 정리
 
     - S29 최종 산출물 정리
         - demo data 확장 파일
@@ -1240,6 +1235,13 @@
     - 측정 조건 / before-after 결과 / EXPLAIN 요약은 S29 PR description에 공식 근거로 남긴다.
     - raw 측정 로그와 EXPLAIN 전체 출력은 필요한 경우 개인 메모에 보관한다.
     - README에는 최종 요약만 반영한다.
+    - S29는 전체 active query / index inventory 문서화가 아니라, README / 이력서에 사용할 수 있는 대표 조회 성능 근거 확보가 목적이다.
+    - Stage 1은 전체 API inventory를 만들지 않고, 대표 측정 후보 2~3개를 확정하는 단계로 제한한다.
+    - Stage 1에서 category / cart / payment / refund 보조 조회까지 모두 inventory하지 않는다.
+    - Stage 1에서 SHOW INDEX는 전체 테이블이 아니라 측정 후보에 직접 필요한 테이블 중심으로 제한한다.
+    - 우선 측정 후보는 catalog list priceAsc, catalog list priceDesc, catalog list newest, my order list 중에서 고른다.
+    - catalog search는 LIKE contains 구조의 한계를 확인하는 보조 대상으로 두고, B-tree 인덱스 개선 대상으로 무리하게 확정하지 않는다.
+    - S29는 학습용 DB 튜닝 슬라이스가 아니며, 성능 근거 확보에 필요한 만큼만 EXPLAIN / 인덱스 개념을 다룬다.
 
 - Verify
     - demo catalog data가 수백 권 규모로 확장되어 catalog list / search / sort / pagination 확인이 가능하다.
@@ -1258,6 +1260,11 @@
     - S29 PR description에 측정 환경, 데이터 규모, 측정 대상, before-after 결과, EXPLAIN 요약이 기록되어 있다.
     - 별도 audit md 파일을 기본 산출물로 만들지 않았다.
     - README에는 raw 측정 로그가 아니라 최종 요약만 반영했다.
+    - Stage 1에서 대표 측정 후보 2~3개가 확정되어 있다.
+    - Stage 1에서 전체 active API inventory를 장문으로 만들지 않았다.
+    - Stage 1에서 전체 테이블 SHOW INDEX를 요구하지 않았다.
+    - Stage 1에서 인덱스 변경 결론을 내리지 않았다.
+    - S29 최종 결과는 S29 PR description과 S31 README에 요약 반영할 수 있는 형태로 정리되어 있다.
 
 ---
 
