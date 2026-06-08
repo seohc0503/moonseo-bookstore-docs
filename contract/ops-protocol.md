@@ -170,6 +170,32 @@ S24~S32에서는 아래 모드만 사용한다.
 
 이 네 가지를 기본 골격으로 한다.
 
+### S29 Exception — Staged Mode
+
+S29 Query / Index Audit + Demo Data Scale은 일반 runbook처럼 전체 작업을 한 번에 확정 출력하지 않는다.
+
+S29는 측정 결과와 EXPLAIN 결과에 따라 다음 작업이 달라지는 슬라이스이므로 staged mode로 진행한다.
+
+assistant는 S29에서 아래 순서로 stage를 나누어 출력한다.
+
+1. active query / index inventory
+2. demo data scale 설계
+3. performance synthetic data generator 작성
+4. 측정 대상 / 측정 방식 확정
+5. before 측정 + EXPLAIN 실행
+6. 측정 / 실행계획 결과 해석 후 인덱스 변경 여부 결정
+7. 필요한 경우 신규 Flyway migration 작성
+8. after 측정
+9. README / 포트폴리오용 결과 문장 정리
+
+각 stage는 사용자의 실행 결과, 측정 결과, EXPLAIN 결과를 확인한 뒤 다음 stage로 넘어간다.
+
+assistant는 S29에서 before 측정 / EXPLAIN 결과를 보기 전에는 인덱스 추가 / 삭제 / migration 내용을 확정하지 않는다.
+
+assistant는 S29에서 demo data와 performance synthetic data를 분리한다.
+
+assistant는 S29에서 실제 측정하지 않은 성능 수치를 만들거나 가정하지 않는다.
+
 ### 제거하거나 축소할 섹션
 
 아래 섹션은 기본 runbook에서 독립 섹션으로 길게 출력하지 않는다.
