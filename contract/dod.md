@@ -1192,6 +1192,14 @@
       - Stage 8. after 측정
       - Stage 9. README / 포트폴리오용 결과 문장 정리
 
+    - S29 최종 산출물 정리
+        - demo data 확장 파일
+        - performance synthetic data generator 또는 seed script
+        - 성능 측정 스크립트
+        - 필요한 경우 신규 Flyway index migration
+        - README에 반영할 최종 성능 / 인덱스 요약
+        - S29 PR description에 남길 측정 조건 / before-after / EXPLAIN 요약
+
 - Exclude
     - 검색 엔진 도입
     - FULLTEXT 검색 도입
@@ -1202,6 +1210,11 @@
     - 기존 V1~V4 migration 직접 수정
     - 성능 수치 생성을 위한 억지 튜닝
     - S29 범위를 넘어서는 새 비즈니스 기능
+    - stage별 중간 결과를 위한 별도 audit md 파일 기본 생성
+    - `docs/ops/query-index-audit.md` 같은 중간 산출 문서의 기본 생성
+    - stage별 PR 분리
+    - stage별 branch 분리
+    - 측정 전 추정값을 README / 이력서용 성능 수치로 사용
 
 - Fixed Policy
     - 기존 적용 완료 가능성이 있는 Flyway V1~V4는 직접 수정하지 않는다.
@@ -1219,6 +1232,14 @@
     - stage별 결과를 확인하기 전에는 인덱스 추가 / 삭제 / migration 내용을 확정하지 않는다.
     - demo data와 performance synthetic data는 분리한다.
     - 성능 수치는 실제 측정한 값만 사용한다.
+    - S29는 단일 branch `s29`에서 진행한다.
+    - S29 stage별 branch 이름을 따로 만들지 않는다.
+    - S29 stage별 commit은 가능하지만, PR은 S29 전체 완료 후 1개로 만든다.
+    - S29 PR title / merge commit message는 기존 커밋 관성에 맞춰 `perf: audit query indexes and scale demo data`를 기본 후보로 둔다.
+    - stage별 중간 결과는 채팅 또는 개인 메모로 관리하고, repo에는 기본적으로 별도 audit md 파일을 만들지 않는다.
+    - 측정 조건 / before-after 결과 / EXPLAIN 요약은 S29 PR description에 공식 근거로 남긴다.
+    - raw 측정 로그와 EXPLAIN 전체 출력은 필요한 경우 개인 메모에 보관한다.
+    - README에는 최종 요약만 반영한다.
 
 - Verify
     - demo catalog data가 수백 권 규모로 확장되어 catalog list / search / sort / pagination 확인이 가능하다.
@@ -1232,6 +1253,11 @@
     - before 측정 / EXPLAIN 결과 확인 전에는 인덱스 migration을 확정하지 않았다.
     - 인덱스 변경이 있는 경우 after 측정까지 완료했다.
     - 최종 결과 문장은 실제 측정값과 실행계획 근거를 기준으로 작성했다.
+    - S29 branch는 `s29`를 사용했다.
+    - S29 전체 PR은 1개로 정리했다.
+    - S29 PR description에 측정 환경, 데이터 규모, 측정 대상, before-after 결과, EXPLAIN 요약이 기록되어 있다.
+    - 별도 audit md 파일을 기본 산출물로 만들지 않았다.
+    - README에는 raw 측정 로그가 아니라 최종 요약만 반영했다.
 
 ---
 
