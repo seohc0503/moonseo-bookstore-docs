@@ -1180,6 +1180,17 @@
     - 필요한 경우에만 신규 Flyway migration으로 인덱스 추가 / 조정
     - 인덱스 변경이 있는 경우 after 측정
     - README / 포트폴리오에 반영할 수 있는 성능 / 인덱스 근거 문장 정리
+  
+    - staged 진행 순서 고정
+      - Stage 1. active query / index inventory
+      - Stage 2. demo data scale 설계
+      - Stage 3. performance synthetic data generator 작성
+      - Stage 4. 측정 대상 / 측정 방식 확정
+      - Stage 5. before 측정 + EXPLAIN 실행
+      - Stage 6. 측정 / 실행계획 결과 해석 후 인덱스 변경 여부 결정
+      - Stage 7. 필요한 경우 신규 Flyway migration 작성
+      - Stage 8. after 측정
+      - Stage 9. README / 포트폴리오용 결과 문장 정리
 
 - Exclude
     - 검색 엔진 도입
@@ -1202,6 +1213,12 @@
     - catalog LIKE contains 검색의 한계는 인정하되, FULLTEXT / 검색 엔진은 current scope에서 제외한다.
     - 성능 수치는 실제 측정한 값만 README / 포트폴리오에 사용한다.
     - 인덱스 변경이 없더라도 대표 조회 경로의 실행계획과 기존 인덱스 사용 여부를 확인하면 S29의 핵심 목적을 충족할 수 있다.
+    - S29는 staged mode로 진행한다.
+    - assistant는 S29 전체 구현을 한 번에 확정 출력하지 않는다.
+    - 각 stage는 사용자의 실행 결과, 측정 결과, EXPLAIN 결과를 확인한 뒤 다음 stage로 넘어간다.
+    - stage별 결과를 확인하기 전에는 인덱스 추가 / 삭제 / migration 내용을 확정하지 않는다.
+    - demo data와 performance synthetic data는 분리한다.
+    - 성능 수치는 실제 측정한 값만 사용한다.
 
 - Verify
     - demo catalog data가 수백 권 규모로 확장되어 catalog list / search / sort / pagination 확인이 가능하다.
@@ -1211,6 +1228,10 @@
     - 인덱스 변경이 있는 경우 신규 Flyway migration으로만 반영했다.
     - 인덱스 변경이 있는 경우 after 측정 결과가 있다.
     - README / 포트폴리오에 사용할 수 있는 성능 / 인덱스 근거 문장이 정리되어 있다.
+    - 각 stage는 사용자의 실행 결과를 확인한 뒤 다음 stage로 진행했다.
+    - before 측정 / EXPLAIN 결과 확인 전에는 인덱스 migration을 확정하지 않았다.
+    - 인덱스 변경이 있는 경우 after 측정까지 완료했다.
+    - 최종 결과 문장은 실제 측정값과 실행계획 근거를 기준으로 작성했다.
 
 ---
 
