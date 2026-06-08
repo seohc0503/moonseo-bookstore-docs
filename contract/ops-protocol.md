@@ -1436,6 +1436,12 @@ Verify:
 Goal:
 - 최종 active query 기준으로 인덱스와 실행계획을 점검하고, 데모 데이터 규모와 성능 근거를 보강한다.
 
+Fixed Policy:
+- S29는 staged mode로 진행한다.
+- 한 번에 전체 runbook을 확정하지 않는다.
+- 사용자의 실행 결과 / 측정 결과 / EXPLAIN 결과를 확인한 뒤 다음 stage를 출력한다.
+- before 측정과 EXPLAIN 확인 전에는 인덱스 변경 migration을 확정하지 않는다.
+
 Include:
 - active query inventory
 - 기존 인덱스와 실제 쿼리 매핑
@@ -1446,6 +1452,15 @@ Include:
 - 필요한 경우 신규 Flyway migration으로 인덱스 조정
 - 인덱스 변경이 있는 경우 after 측정
 - README / 포트폴리오에 쓸 근거 문장 정리
+- staged 진행
+  - active query / index inventory
+  - demo data scale 설계
+  - performance synthetic data generator
+  - before 측정 + EXPLAIN
+  - 인덱스 변경 여부 결정
+  - 필요한 경우 migration
+  - after 측정
+  - 결과 문장 정리
 
 Exclude:
 - 검색 엔진
