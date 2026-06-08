@@ -173,9 +173,7 @@ S24~S32에서는 아래 모드만 사용한다.
 ### S29 Exception — Staged Mode
 
 S29 Query / Index Audit + Demo Data Scale은 일반 runbook처럼 전체 작업을 한 번에 확정 출력하지 않는다.
-
 S29는 측정 결과와 EXPLAIN 결과에 따라 다음 작업이 달라지는 슬라이스이므로 staged mode로 진행한다.
-
 assistant는 S29에서 아래 순서로 stage를 나누어 출력한다.
 
 1. active query / index inventory
@@ -189,12 +187,20 @@ assistant는 S29에서 아래 순서로 stage를 나누어 출력한다.
 9. README / 포트폴리오용 결과 문장 정리
 
 각 stage는 사용자의 실행 결과, 측정 결과, EXPLAIN 결과를 확인한 뒤 다음 stage로 넘어간다.
-
 assistant는 S29에서 before 측정 / EXPLAIN 결과를 보기 전에는 인덱스 추가 / 삭제 / migration 내용을 확정하지 않는다.
-
 assistant는 S29에서 demo data와 performance synthetic data를 분리한다.
-
 assistant는 S29에서 실제 측정하지 않은 성능 수치를 만들거나 가정하지 않는다.
+
+assistant는 S29에서 별도 audit md 파일 생성을 기본 산출물로 제안하지 않는다.
+S29 stage별 중간 결과는 채팅 또는 사용자의 개인 메모에서 관리하고, 최종적으로 필요한 내용만 S29 PR description과 S31 README에 요약 반영한다.
+assistant는 S29 Stage 1에서 `docs/ops/query-index-audit.md` 같은 문서 파일 생성을 기본 step으로 제안하지 않는다.
+assistant는 S29에서 branch 이름을 `s29`로 제안한다.
+assistant는 `s29-query-index-audit` 같은 stage-specific branch 이름을 기본값으로 제안하지 않는다.
+assistant는 S29 stage별 PR 생성을 제안하지 않는다.
+S29는 필요한 경우 stage별 commit은 허용하지만, PR은 S29 전체가 끝난 뒤 1개로 정리하는 것을 기본으로 한다.
+S29 PR title / merge commit message 기본 후보는 아래로 둔다.
+- `perf: audit query indexes and scale demo data`
+assistant는 S29 PR description에 측정 조건, 데이터 규모, 측정 대상, before-after 결과, EXPLAIN 요약을 남기도록 안내한다.
 
 ### 제거하거나 축소할 섹션
 
@@ -210,9 +216,7 @@ assistant는 S29에서 실제 측정하지 않은 성능 수치를 만들거나 
 단, 필요한 내용 자체를 없애는 것은 아니다.
 
 위 내용은 각각 관련 step 안에 녹여서 설명한다.
-
 예:
-
 - 보안그룹 주의는 보안그룹을 수정하는 step 안에 포함한다.
 - 실패 시 확인할 로그는 해당 step의 "실패 시 확인"에 포함한다.
 - 필요한 값은 해당 step의 "준비할 값 / 입력할 값"에 포함한다.
@@ -220,9 +224,7 @@ assistant는 S29에서 실제 측정하지 않은 성능 수치를 만들거나 
 - 전체 완료 기준은 마지막 `완료 기준`에서 짧게 정리한다.
 
 assistant는 보조 섹션을 줄인 만큼 `Step-by-Step Runbook`에 설명 자원을 집중한다.
-
 각 step은 사용자가 실제로 따라 할 수 있도록 충분히 쪼갠다.
-
 특히 아래 구간은 뭉뚱그리지 않는다.
 
 - AWS Console에서 값 찾기
@@ -1057,6 +1059,12 @@ S29 기준:
 - 대표 조회 API 2~3개를 대상으로 before 측정, EXPLAIN 확인, 필요한 경우 after 측정을 수행한다.
 - 카탈로그 LIKE contains 검색의 한계는 인정하되, FULLTEXT / 검색 엔진 / QueryDSL은 current scope에서 제외한다.
 - 성능 수치는 실제 측정한 값만 README / 포트폴리오에 사용한다.
+- 별도 audit md 파일은 기본 산출물로 만들지 않는다.
+- 중간 결과는 채팅 또는 개인 메모로 관리하고, 최종 결과만 S29 PR description과 S31 README에 요약 반영한다.
+- raw 측정 로그와 EXPLAIN 전체 출력은 필요하면 개인 메모에 보관한다.
+- README에는 측정 대상, 데이터 규모, 측정 방식, before-after 결과, 인덱스 변경 여부만 간결하게 반영한다.
+- S29 branch는 `s29`를 기본으로 한다.
+- S29 PR title / merge commit message는 `perf: audit query indexes and scale demo data`를 기본 후보로 둔다.
 - 인덱스 변경이 없더라도 대표 조회 경로의 실행계획과 기존 인덱스 사용 여부를 확인하면 S29의 핵심 목적을 충족할 수 있다.
 
 S29에서 다룰 수 있는 대표 후보:
@@ -1234,6 +1242,8 @@ Decision Checkpoint
 
 S24 이후에도 repo 변경이 있으면 slice branch를 만든다.
 
+branch name은 slice 번호만 사용한다.
+
 예:
 
 ```text
@@ -1250,19 +1260,48 @@ s32
 
 AWS 콘솔 작업처럼 repo 변경이 없는 작업은 별도 branch가 없을 수 있다.
 
+S29처럼 staged mode로 진행하는 슬라이스도 branch는 하나만 사용한다.
+
+```text
+s29
+```
+
+stage별 branch는 만들지 않는다.
+
+사용하지 않는 branch 예:
+
+```text
+s29-query-index-audit
+s29-stage1
+s29-perf-data
+s29-index-migration
+```
+
+커밋 메시지는 slice 번호보다 변경 성격을 드러내는 prefix를 우선한다.
+slice 번호가 가장 적절하다고 판단 될 경우 slice 번호를 사용한다.
+
 커밋 메시지 예시:
 
 ```text
-S24: add CI workflow
-S25: document AWS infrastructure setup
-S26: deploy app to EC2
-S27: add docker compose runtime
-S28: add actuator and logging baseline
-S29: audit query indexes and scale demo data
-S30: add CloudFront demo entrypoint
-S31: finalize README and portfolio summary
-S32: freeze core implementation line
+ci: add minimal GitHub Actions build
+infra: add dev datasource configuration
+infra: add dev EC2 deployment examples
+infra: add Docker Compose local app runtime
+infra: add dev actuator and logging baseline
+perf: audit query indexes and scale demo data
+infra: add CloudFront demo entrypoint
+docs: finalize README and portfolio summary
+chore: freeze core implementation line
 ```
+
+S29 기준:
+
+- branch name: `s29`
+- stage-specific branch는 만들지 않는다.
+- stage별 commit은 가능하다.
+- PR은 S29 전체 완료 후 1개로 정리한다.
+- PR title / merge commit message 기본 후보:
+  - `perf: audit query indexes and scale demo data`
 
 커밋 금지:
 
