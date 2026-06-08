@@ -51,26 +51,29 @@ S25 — AWS 인프라
 S26 — 배포 v0.1  
 S27 — docker-compose 최소 재현  
 S28 — 환경 / 시크릿 / 로그 / 최소 모니터링 기본
-S29 — README  
-S30 — Final Freeze
-S30.5 — CloudFront Demo Integration
 
-- `Core Implementation Line`의 백엔드 동결 종료 슬라이스는 `S30`이다.
-- `S30.5`는 S30 이후 공개 데모 진입점만 추가하는 CloudFront Demo Integration add-on이며, 비즈니스 로직 확장으로 보지 않는다.
-- S07 ~ S30.5에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
-- S13 ~ S15의 KakaoPay 명칭은 provider boundary와 결제 정합성 흐름을 의미한다.
-- 공식 KakaoPay API spec이 없는 상태에서는 실제 HTTP adapter 구현을 강제하지 않는다.
-- 공식 KakaoPay API spec이 투입된 경우에만 해당 provider boundary의 실제 HTTP adapter를 추가할 수 있다.
-- S17은 결제 플로우 회귀를 닫는 구간이며, 공식 KakaoPay ready/approve API contract를 기준으로 실제 provider HTTP adapter와 local/dev smoke를 추가한다.
-- S07 ~ S30에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
+S29 — Query / Index Audit + Demo Data Scale
+S30 — CloudFront Demo Integration
+S31 — README / Portfolio Finalization
+S32 — Final Freeze
+
+- `Core Implementation Line`의 최종 동결 종료 슬라이스는 `S32`이다.
+- S29는 최종 active query 기준으로 기존 인덱스와 실제 조회 쿼리를 점검하고, 데모 데이터 규모와 성능 측정 근거를 보강하는 구간이다.
+- S29는 새로운 비즈니스 기능 추가가 아니라 Query / Index Audit + Demo Data Scale 보강이다.
+- S29에서는 대표 조회 API에 대해 EXPLAIN / 성능 측정을 수행하고, 필요한 경우에만 신규 Flyway migration으로 인덱스를 조정한다.
+- S29의 데모 catalog data는 프론트 데모와 검색 / 정렬 / 페이지네이션 확인이 가능한 수백 권 규모로 확장할 수 있다.
+- S29의 성능 측정용 synthetic data는 기본 데모 bootstrap data와 분리한다.
+- S30은 CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
+- S30은 새로운 비즈니스 로직 추가가 아니라, Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 브라우저에서 재현 가능하게 만드는 공개 데모 연동 구간이다.
+- S30의 기본 데모 인증 흐름은 이메일 회원가입 / 이메일 인증코드 표시·입력 / 이메일 로그인으로 둔다. Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에는 포함하지 않는다.
+- S30의 공개 데모 flow에는 상품 목록 / 상세 / 검색, 장바구니 담기 / 수정 / 삭제, 주문 생성, KakaoPay test 결제 ready / approve / callback, 내 주문 목록 / 상세, 주문 취소, 환불 요청 생성을 포함한다.
+- S30은 CORS / API route / Authorization header 전달 / query string 전달 / API cache disabled / demo data / smoke를 다룬다.
+- S30에서 환불은 사용자 환불 요청 생성까지만 포함하고, 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
+- S31은 S29와 S30 결과를 반영해 README와 지원용 포트폴리오 문구를 최종 정리하는 구간이다.
+- S32는 새 작업을 열지 않고 CI / 배포 / Docker / 데모 / README / secret / 범위를 최종 점검하고 Core Implementation Line을 동결하는 구간이다.
+- S07 ~ S32에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
 - S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
-- S30.5는 CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
-- S30.5는 새로운 비즈니스 로직 추가가 아니라, Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 브라우저에서 재현 가능하게 만드는 공개 데모 연동 add-on이다.
-- S30.5의 기본 데모 인증 흐름은 이메일 회원가입 / 이메일 인증코드 표시·입력 / 이메일 로그인으로 둔다. Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에는 포함하지 않는다.
-- S30.5의 공개 데모 flow에는 상품 목록 / 상세 / 검색, 장바구니 담기 / 수정 / 삭제, 주문 생성, KakaoPay test 결제 ready / approve / callback, 내 주문 목록 / 상세, 주문 취소, 환불 요청 생성을 포함한다.
-- S30.5는 CORS / API route / Authorization header 전달 / query string 전달 / API cache disabled / demo data / smoke / README Demo 섹션 보강을 다룬다.
-- S30.5에서 환불은 사용자 환불 요청 생성까지만 포함하고, 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
-- 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line 에서 다루지 않는다.
+- 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line에서 다루지 않는다.
 
 ---
 
@@ -79,13 +82,13 @@ S30.5 — CloudFront Demo Integration
 - S3 업로드 / files 활용
 - 미들웨어 활용
 
-S31 — 동시성 안정화  
-S32 — Shipment 최소  
-S33 — Admin 조회 최소  
-S34 — 회귀 / 릴리즈 v0.2  
+S33 — 동시성 안정화  
+S34 — Shipment 최소  
+S35 — Admin 조회 최소  
+S36 — 회귀 / 릴리즈 v0.2  
 
 - `Post-Core Extension Line`은 `Core Implementation Line` 이후에만 다룬다.
-- S32와 S33은 메인 거래 증명 라인이 아니라 후속 확장 라인이다.
+- Post-Core Extension Line은 메인 거래 증명 라인이 아니라, 이력서 제출 이후 선택 확장 라인이다.
 
 ---
 
@@ -102,9 +105,11 @@ S34 — 회귀 / 릴리즈 v0.2
 - sales_stats API
 - AdminLog(AOP)
 - CD
-- 운영급 HTTPS / 도메인 고도화 (S30.5의 CloudFront demo HTTPS는 제외)
+- 운영급 HTTPS / 도메인 고도화 (S30의 CloudFront demo HTTPS entrypoint는 제외)
 - Postman 회귀 패키징
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing / 고도화 관측 루틴
+- 검색 엔진 / FULLTEXT / 전문 검색 고도화
+- 운영급 부하 테스트
 
 ---
 
