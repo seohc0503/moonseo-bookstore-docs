@@ -1148,95 +1148,81 @@
 
 ---
 
-### S29 — README
+### S29 — Query / Index Audit + Demo Data Scale
 
 - Related
     - S09
-    - S26
+    - S10
+    - S21.5
+    - S24
     - S27
     - S28
+
 - Goal
-    - 프로젝트 실행 / 정책 / 검증 포인트를 README 하나에 정리한다.
+    - 최종 active query 기준으로 기존 인덱스와 실제 조회 쿼리를 점검한다.
+    - 프론트 데모와 검색 / 정렬 / 페이지네이션 확인이 가능한 catalog demo data 규모를 보강한다.
+    - 대표 조회 API의 응답 시간과 MySQL 실행계획을 확인하고, 필요한 경우에만 신규 Flyway migration으로 인덱스를 조정한다.
+    - README / 포트폴리오에 반영할 수 있는 성능 / 인덱스 근거를 확보한다.
+
 - Include
-    - 실행 방법
-    - 핵심 정책
-    - 트레이드오프 / 리스크
-    - 검증 포인트
-    - Core / Post-Core / Reserved 범위 설명
-    - Catalog data provision policy 설명
-    - 로그 / 최소 모니터링 정책과 actuator 확인 방법
-    - Public Demo 섹션 placeholder
-      - Demo URL / Demo Account는 S30.5 완료 후 확정
-      - S30.5 공개 데모는 Google OAuth2와 관리자/운영 흐름을 제외한 사용자-facing Core Commerce Flow를 대상으로 한다.
-      - Demo flows placeholder에는 회원가입, 이메일 인증코드 표시/입력, 이메일 로그인, 상품 목록/상세/검색, 장바구니 담기/수정/삭제, 주문 생성, KakaoPay test 결제 ready/approve/callback, 내 주문 목록/상세, 주문 취소, 환불 요청 생성을 포함한다.
-      - Demo limitations placeholder에는 Google OAuth2 기본 데모 제외, 관리자 화면 제외, 환불 승인/거절/처리 제외, 운영 PG 환불/정산 제외, 동시성 테스트 화면 제외, actuator 공개 화면 제외를 명시한다.
-      - KakaoPay는 test/dev credential 기반 HTTP 결제 smoke를 우선 목표로 두되, provider/callback 상태가 불안정하면 local/mock payment flow로 fallback할 수 있음을 명시한다.
+    - active 조회 API inventory 작성
+        - catalog 목록
+        - catalog 검색
+        - catalog 상세
+        - 내 주문 목록
+        - 내 주문 상세
+        - 필요한 경우 payment / refund 조회 경로
+    - 기존 V4 인덱스와 실제 active query 매핑
+    - demo catalog data를 수백 권 규모로 확장
+    - 성능 측정용 synthetic data generator 또는 seed script 작성
+    - 대표 조회 API 2~3개 before 측정
+    - 대표 조회 SQL의 EXPLAIN 확인
+    - 필요한 경우에만 신규 Flyway migration으로 인덱스 추가 / 조정
+    - 인덱스 변경이 있는 경우 after 측정
+    - README / 포트폴리오에 반영할 수 있는 성능 / 인덱스 근거 문장 정리
+
 - Exclude
-    - 초안 API spec 재사용
-    - 장황한 설계 원문 복붙
-    - CloudFront 배포 확정값 작성
-    - 최종 Demo URL / Demo Account 확정
-    - 프론트 클릭 smoke 결과 확정
+    - 검색 엔진 도입
+    - FULLTEXT 검색 도입
+    - QueryDSL 도입
+    - 모든 API 성능 측정
+    - 운영급 부하 테스트
+    - 운영 DB에 성능 측정용 대량 데이터 투입
+    - 기존 V1~V4 migration 직접 수정
+    - 성능 수치 생성을 위한 억지 튜닝
+    - S29 범위를 넘어서는 새 비즈니스 기능
+
 - Fixed Policy
-    - README는 포장 문서가 아니라 실행 / 방어 문서다.
-    - 현재 active scope 기준으로만 작성한다.
-    - Book 데이터 공급 방식(비공개 bootstrap importer)은 반드시 README에 적는다.
-    - README에는 `/api/health` 와 `/actuator/health|info|metrics` 의 공개 범위와 확인 방법을 적는다.
-    - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
-    - S29의 Demo flows placeholder는 S30.5의 사용자-facing Core Commerce Flow 공개 목표와 일치해야 한다.
-    - Demo limitation placeholder에는 Google OAuth2 기본 데모 제외, 관리자 화면 제외, 환불 승인/거절/처리 제외, 운영 PG 환불/정산 제외, 동시성 테스트 화면 제외, actuator 공개 화면 제외를 명시한다.
-    - 사용자 환불 요청 생성은 공개 데모 flow에 포함할 수 있으나, 환불 승인/거절/처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
-    - S29의 Demo 섹션은 placeholder 수준으로만 작성하고, 실제 공개 데모 값은 S30.5 완료 후 확정한다.
+    - 기존 적용 완료 가능성이 있는 Flyway V1~V4는 직접 수정하지 않는다.
+    - 인덱스 변경이 필요하면 신규 migration으로만 반영한다.
+    - 성능 측정용 synthetic data는 demo bootstrap data와 분리한다.
+    - demo bootstrap data는 프론트 시연에 필요한 수백 권 수준으로 제한한다.
+    - 성능 측정용 데이터는 local 또는 dev 측정 전용으로 사용하고, 기본 데모 실행에 포함하지 않는다.
+    - 인덱스 추가 / 삭제는 EXPLAIN과 측정 결과를 근거로 판단한다.
+    - catalog LIKE contains 검색의 한계는 인정하되, FULLTEXT / 검색 엔진은 current scope에서 제외한다.
+    - 성능 수치는 실제 측정한 값만 README / 포트폴리오에 사용한다.
+    - 인덱스 변경이 없더라도 대표 조회 경로의 실행계획과 기존 인덱스 사용 여부를 확인하면 S29의 핵심 목적을 충족할 수 있다.
+
 - Verify
-    - README만 보고 최소 실행 가능
-    - Catalog data bootstrap 경로 / 방법 이해 가능
-    - README만 보고 health / logging / metrics 확인 방법을 이해할 수 있어야 한다.
+    - demo catalog data가 수백 권 규모로 확장되어 catalog list / search / sort / pagination 확인이 가능하다.
+    - 성능 측정용 synthetic data 생성 경로가 존재한다.
+    - 대표 조회 API 2~3개에 대해 before 측정 결과가 있다.
+    - 대표 조회 SQL에 대해 EXPLAIN 결과를 확인했다.
+    - 인덱스 변경이 있는 경우 신규 Flyway migration으로만 반영했다.
+    - 인덱스 변경이 있는 경우 after 측정 결과가 있다.
+    - README / 포트폴리오에 사용할 수 있는 성능 / 인덱스 근거 문장이 정리되어 있다.
 
 ---
 
-### S30 — Final Freeze
-
-- Related
-    - S24
-    - S26
-    - S28
-    - S29
-- Goal
-    - 현재 백엔드 구현 라인을 최종 점검하고 범위를 고정한다.
-- Include
-    - 최종 배포 확인
-    - 민감정보 노출 점검
-    - 문서 / 코드 범위 일치 확인
-    - Core Implementation Line 동결
-    - Backend Freeze 확정
-- Exclude
-    - 새 기능 추가
-    - 미세 polish 반복
-    - CloudFront demo integration
-    - Frontend static hosting
-    - Public demo smoke
-    - Demo URL / Demo Account 최종 확정
-- Fixed Policy
-    - S30 이후 Core Line 범위는 더 넓히지 않는다.
-    - 이후 변경은 Post-Core 또는 Reserved 재편 여부를 먼저 판단한다.
-    - S30은 Backend Freeze를 닫는 구간이며, 공개 프론트 데모 진입점 구성은 S30.5에서 별도로 닫는다.
-- Verify
-    - health 200
-    - 키 / 토큰 노출 0
-    - 범위 혼선 없음
-
----
-
-### S30.5 — CloudFront Demo Integration
+### S30 — CloudFront Demo Integration
 
 - Related
     - S26
     - S28
     - S29
-    - S30
 
 - Goal
-    - Backend Freeze 이후 CloudFront HTTPS 공개 데모 진입점을 구성한다.
+    - CloudFront HTTPS 공개 데모 진입점을 구성한다.
     - 사용자가 하나의 HTTPS URL로 프론트 화면에 접속하고, `/api/**` 경로를 통해 EC2 백엔드 API를 호출할 수 있게 한다.
     - 이 슬라이스는 새로운 비즈니스 로직 추가가 아니라, 기존 사용자-facing Core Commerce Flow를 공개 데모 경로에서 재현 가능하게 만드는 것을 목표로 한다.
     - Google OAuth2와 관리자/운영 흐름을 제외한 메인 사용자 흐름은 브라우저에서 직접 확인 가능해야 한다.
@@ -1251,27 +1237,27 @@
     - `/api/**` behavior에서 GET / POST / PATCH / DELETE / OPTIONS 요청 가능 여부 확인
     - 프론트 API base URL을 `/api` 상대경로 기준으로 고정
     - 데모 계정 준비
-    - 데모용 seed data 준비
+    - S29에서 보강한 demo catalog data 기반 smoke 확인
     - 사용자-facing Core Commerce Flow 클릭 smoke 확인
-      - 회원가입
-      - 이메일 인증코드 표시 / 입력
-      - 이메일 로그인
-      - 상품 목록 / 상세 / 검색
-      - 장바구니 담기 / 수량 변경 / 삭제
-      - 주문 생성
-      - KakaoPay test 결제 ready / approve / callback smoke
-      - 내 주문 목록 / 상세
-      - 주문 취소
-      - 환불 요청 생성
+        - 회원가입
+        - 이메일 인증코드 표시 / 입력
+        - 이메일 로그인
+        - 상품 목록 / 상세 / 검색
+        - 장바구니 담기 / 수량 변경 / 삭제
+        - 주문 생성
+        - KakaoPay test 결제 ready / approve / callback smoke
+        - 내 주문 목록 / 상세
+        - 주문 취소
+        - 환불 요청 생성
     - KakaoPay test/dev credential 기반 HTTP 결제 smoke
     - KakaoPay HTTP test 결제가 provider / callback / credential 문제로 불안정한 경우 local/mock payment flow fallback 확인
-    - README Demo 섹션 보강
-      - Demo URL
-      - Demo Account
-      - Demo flows
-      - Demo limitations
-      - OAuth2 demo policy
-      - KakaoPay test payment / fallback policy
+    - README Demo 섹션에 반영할 값 정리
+        - Demo URL
+        - Demo Account
+        - Demo flows
+        - Demo limitations
+        - OAuth2 demo policy
+        - KakaoPay test payment / fallback policy
 
 - Exclude
     - 새로운 비즈니스 로직 추가
@@ -1292,7 +1278,7 @@
 
 - Fixed Policy
     - 공개 데모 기본 인증 흐름은 이메일 회원가입 / 이메일 인증 / 이메일 로그인으로 둔다.
-    - Google OAuth2는 구현된 보조 인증 기능으로 유지하되, S30.5 기본 smoke에는 포함하지 않는다.
+    - Google OAuth2는 구현된 보조 인증 기능으로 유지하되, S30 기본 smoke에는 포함하지 않는다.
     - 이메일 인증코드 표시 기능은 demo/dev convenience로만 사용하며, 운영 인증 정책으로 설명하지 않는다.
     - 프론트는 EC2 public URL을 직접 호출하지 않고 `/api/**` 상대경로로 백엔드 API를 호출한다.
     - CloudFront는 `/` 요청을 프론트 정적 파일로, `/api/**` 요청을 EC2 backend로 라우팅한다.
@@ -1303,13 +1289,13 @@
     - Public health check는 `/api/health`를 기준으로 한다.
     - `/actuator/**`는 public demo endpoint로 열지 않는다.
     - 공개 데모에서는 실제 금전 거래가 발생하지 않아야 한다.
-    - KakaoPay test 결제 ready / approve / callback 흐름은 S30.5 demo smoke의 우선 목표로 둔다.
+    - KakaoPay test 결제 ready / approve / callback 흐름은 S30 demo smoke의 우선 목표로 둔다.
     - KakaoPay test/dev credential은 demo 환경에 주입할 수 있지만, 운영 결제용 KakaoPay secret은 공개 데모 환경에 주입하지 않는다.
-    - KakaoPay test 결제 환경이 불안정하거나 외부 provider 상태에 의존해 데모가 깨질 경우, local/mock payment flow를 fallback으로 사용한다.
+    - KakaoPay test 결제 환경이 불안정하거나 외부 provider 상태에 의존해 데모가 깨질 경우, local/mock payment flow를 fallback으로 사용할 수 있다.
     - 주문 취소는 사용자가 직접 수행하는 메인 데모 흐름으로 포함한다.
     - 환불은 사용자 환불 요청 생성까지만 공개 데모에 포함한다.
     - 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
-    - S30.5는 CloudFront 데모 연동과 기존 사용자-facing 흐름 공개만 다루며, 기존 S26~S30 백엔드 배포 / 재현 / 환경 기준을 대체하지 않는다.
+    - S30은 CloudFront 데모 연동과 기존 사용자-facing 흐름 공개만 다루며, 기존 S26~S29의 배포 / 재현 / 환경 / 성능 근거를 대체하지 않는다.
 
 - Verify
     - CloudFront HTTPS Demo URL 접속 시 프론트 화면이 열린다.
@@ -1326,13 +1312,128 @@
     - 환불 요청 생성이 성공하고 요청 접수 상태를 확인할 수 있다.
     - `/api/**` 요청이 CloudFront cache에 의해 잘못 재사용되지 않는다.
     - `/actuator/**`가 public demo 경로로 노출되지 않는다.
-    - README에 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, KakaoPay test/fallback 정책, demo limitations가 반영되어 있다.
+    - S31 README에 반영할 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, KakaoPay test/fallback 정책, demo limitations 값이 정리되어 있다.
+
+---
+
+### S31 — README / Portfolio Finalization
+
+- Related
+    - S24
+    - S26
+    - S27
+    - S28
+    - S29
+    - S30
+
+- Goal
+    - 프로젝트 실행 / 정책 / 검증 포인트 / 데모 접근 방법 / 성능 근거를 README와 지원용 포트폴리오 문구로 최종 정리한다.
+
+- Include
+    - 프로젝트 개요
+    - 로컬 실행 방법
+    - Docker Compose 실행 방법
+    - AWS 배포 확인 방법
+    - CloudFront Demo URL / Demo Account / Demo flows / Demo limitations
+    - CI 상태
+    - profile / env 설정 방법
+    - catalog data provision policy
+    - Query / Index Audit 결과 요약
+    - 대표 조회 API 성능 / EXPLAIN 근거 요약
+    - 핵심 비즈니스 흐름
+    - 주요 설계 결정 요약
+    - 트레이드오프 / 리스크
+    - Core / Post-Core / Reserved 범위
+    - health / logging / metrics 확인 방법
+    - 지원용 프로젝트 요약 문구
+
+- Exclude
+    - 초안 API spec 복붙
+    - 모든 Decision Log 전문 나열
+    - 장황한 설계 원문 복붙
+    - 과한 자기소개식 포장
+    - 실제 secret 값
+    - 새로운 기능 구현
+    - README 작성을 이유로 한 코드 범위 확장
+
+- Fixed Policy
+    - README는 포장 문서가 아니라 실행 / 방어 문서다.
+    - 현재 active scope 기준으로만 작성한다.
+    - 실제 실행 가능한 경로와 확인 가능한 검증 방법만 적는다.
+    - 성능 수치는 실제 측정한 값만 적는다.
+    - CloudFront Demo 정보는 S30에서 확인한 실제 값 기준으로 적는다.
+    - Decision Log는 핵심 결정만 요약하고 전문을 나열하지 않는다.
+    - Demo limitation에는 Google OAuth2 기본 데모 제외, 관리자 화면 제외, 환불 승인/거절/처리 제외, 운영 PG 환불/정산 제외, 동시성 테스트 화면 제외, actuator 공개 화면 제외를 명시한다.
+
+- Verify
+    - README만 보고 local 실행 또는 Docker 실행이 가능하다.
+    - README만 보고 health / logging / metrics 확인 방법을 이해할 수 있다.
+    - README에 Demo URL / Demo Account / Demo flows / Demo limitations가 반영되어 있다.
+    - README에 Query / Index Audit 결과와 성능 근거가 과장 없이 반영되어 있다.
+    - README와 실제 실행 방법이 충돌하지 않는다.
+    - 지원용 프로젝트 요약 문구가 정리되어 있다.
+
+---
+
+### S32 — Final Freeze
+
+- Related
+    - S24
+    - S26
+    - S27
+    - S28
+    - S29
+    - S30
+    - S31
+
+- Goal
+    - 현재 구현 라인을 최종 점검하고 범위를 고정한다.
+    - 새 기능 추가 없이 CI / 배포 / Docker / 데모 / README / secret / docs-code 일치 여부를 확인한다.
+    - Core Implementation Line을 동결한다.
+
+- Include
+    - CI green 확인
+    - local 또는 Docker 실행 경로 확인
+    - EC2 배포 health 확인
+    - CloudFront demo smoke 확인
+    - README와 실제 실행 방법 일치 확인
+    - 민감정보 노출 점검
+    - `.env`, pem, secret 파일 미커밋 확인
+    - docs / code 범위 일치 확인
+    - Core Implementation Line 동결
+
+- Exclude
+    - 새 기능 추가
+    - 미세 polish 반복
+    - 성능 튜닝 추가 작업
+    - Post-Core 확장 선구현
+    - README 재작성
+    - CloudFront 구조 고도화
+    - 운영급 도메인 / HTTPS 고도화
+    - CD
+    - APM / tracing / dashboard
+
+- Fixed Policy
+    - S32 이후 Core Line 범위는 더 넓히지 않는다.
+    - 이후 변경은 Post-Core 또는 Reserved 재편 여부를 먼저 판단한다.
+    - S32는 기능 구현이 아니라 최종 동결 구간이다.
+    - blocker가 아닌 polish는 열지 않는다.
+
+- Verify
+    - CI green
+    - `/api/health` 200
+    - Docker 또는 local 재현 경로 확인
+    - CloudFront demo smoke 성공
+    - README와 실제 실행 방법 일치
+    - key / token / `.env` / pem 노출 0
+    - docs와 code의 큰 불일치 없음
+    - 현재 범위와 Reserved / Post-Core 범위가 충돌하지 않음
 
 ---
 
 ## 3. Post-Core Extension Line
 
-### S31 — 동시성 안정화
+### S33 — 동시성 안정화
 
 - Related
     - S22
@@ -1353,7 +1454,7 @@
 
 ---
 
-### S32 — Shipment 최소
+### S34 — Shipment 최소
 
 - Related
     - S14
@@ -1373,8 +1474,8 @@
 - Fixed Policy
     - `Order.status=PAID`인 주문만 shipment 생성 가능
     - 동일 주문 2건 생성 금지
-    - 상태는 `READY / SHIPPED / DELIVERED / RETURNED` 테이블을 쓰되, 현재 슬라이스에서는 최소 흐름만 다룬다
-    - `RETURN` inventory reason과 자동 연동하지 않는다
+    - 상태는 `READY / SHIPPED / DELIVERED / RETURNED` 테이블을 쓰되, 현재 슬라이스에서는 최소 흐름만 다룬다.
+    - `RETURN` inventory reason과 자동 연동하지 않는다.
 - Verify
     - shipment 생성 1회
     - 동일 주문 2건 생성 차단 1회
@@ -1382,14 +1483,14 @@
 
 ---
 
-### S33 — Admin 조회 최소
+### S35 — Admin 조회 최소
 
 - Related
     - S03
     - S14
     - S18
     - S20
-    - S32
+    - S34
 - Goal
     - 최소한의 관리자 조회 기능만 붙인다.
 - Include
@@ -1403,8 +1504,8 @@
     - 광범위한 백오피스
 - Fixed Policy
     - USER 접근은 403
-    - ADMIN 전용 최소 조회 세트로 끝낸다
-    - local/dev ADMIN은 SQL / seed로 준비한다
+    - ADMIN 전용 최소 조회 세트로 끝낸다.
+    - local/dev ADMIN은 SQL / seed로 준비한다.
 - Verify
     - USER 403
     - ADMIN 200
@@ -1412,12 +1513,12 @@
 
 ---
 
-### S34 — 회귀 / 릴리즈 v0.2
+### S36 — 회귀 / 릴리즈 v0.2
 
 - Related
-    - S31
-    - S32
     - S33
+    - S34
+    - S35
 - Goal
     - Post-Core까지 포함한 최소 회귀와 릴리즈 점검을 한다.
 - Include
