@@ -1133,7 +1133,8 @@ S30 기준:
 - S30은 공개 데모 진입점만 추가하는 CloudFront Demo Integration 구간이다.
 - S30은 비즈니스 로직 확장이 아니다.
 - S30에서는 새 주문 / 결제 / 환불 / 배송 / 관리자 기능을 열지 않는다.
-- S30에서 S3는 애플리케이션 파일 업로드 기능이 아니라, CloudFront demo에서 사용할 정적 thumbnail asset 저장소로만 사용한다.
+- S30에서 S3는 애플리케이션 파일 업로드 기능이 아니라, CloudFront demo용 정적 파일 저장소로만 사용한다.
+- S30의 S3 정적 파일 범위는 placeholder `index.html`과 `book-thumbnails/` thumbnail PNG로 제한한다.
 - S30의 thumbnail asset은 준비된 placeholder PNG 9개를 사용한다.
 - 같은 category의 책은 같은 thumbnail을 사용한다.
 - S30은 frontend production build output이 아직 준비되지 않은 상태를 전제로 한다.
