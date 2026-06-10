@@ -68,10 +68,13 @@ S32 — Final Freeze
 - S30의 기본 데모 인증 흐름은 이메일 회원가입 / 이메일 인증코드 표시·입력 / 이메일 로그인으로 둔다. Google OAuth2는 구현된 보조 인증 기능으로 유지하되 기본 데모 smoke 범위에는 포함하지 않는다.
 - S30의 공개 데모 flow에는 상품 목록 / 상세 / 검색, 장바구니 담기 / 수정 / 삭제, 주문 생성, KakaoPay test 결제 ready / approve / callback, 내 주문 목록 / 상세, 주문 취소, 환불 요청 생성을 포함한다.
 - S30은 CORS / API route / Authorization header 전달 / query string 전달 / API cache disabled / demo data / smoke를 다룬다.
+- S30에서는 S3를 애플리케이션 파일 업로드 기능으로 사용하지 않고, CloudFront demo에서 catalog thumbnail이 깨지지 않도록 정적 demo thumbnail asset을 제공하는 최소 범위로만 사용한다.
+- S30의 S3 thumbnail 사용은 `book-thumbnails/` prefix에 준비된 placeholder PNG를 업로드하고, catalog demo data의 `thumbnail_url`을 CloudFront URL로 연결하는 수준으로 제한한다.
 - S30에서 환불은 사용자 환불 요청 생성까지만 포함하고, 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
 - S31은 S29와 S30 결과를 반영해 README와 지원용 포트폴리오 문구를 최종 정리하는 구간이다.
 - S32는 새 작업을 열지 않고 CI / 배포 / Docker / 데모 / README / secret / 범위를 최종 점검하고 Core Implementation Line을 동결하는 구간이다.
-- S07 ~ S32에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 / 외부 Book Import / direct buy를 선구현하지 않는다.
+- S07 ~ S32에서는 Shipment / Admin 운영 / sales_stats / QueryDSL / Review / Wishlist / S3 업로드 / files 활용 / 외부 Book Import / direct buy를 선구현하지 않는다.
+- 단, S30의 CloudFront Demo에서 catalog thumbnail 표시를 위한 S3 정적 demo asset 업로드는 예외로 허용한다.
 - S28의 monitoring 범위는 Spring Boot Actuator + 최소 metrics 확인까지만 포함한다.
 - 관측 플랫폼 / 대시보드 / 알림 / APM / tracing 은 current line에서 다루지 않는다.
 
