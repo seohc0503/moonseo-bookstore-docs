@@ -1276,6 +1276,7 @@
     - S29
 
 - Goal
+    - S3 정적 demo thumbnail asset을 CloudFront로 제공해 catalog 목록 / 상세 화면에서 책 썸네일이 깨지지 않게 한다.
     - CloudFront HTTPS 공개 데모 진입점을 구성한다.
     - 사용자가 하나의 HTTPS URL로 프론트 화면에 접속하고, `/api/**` 경로를 통해 EC2 백엔드 API를 호출할 수 있게 한다.
     - 이 슬라이스는 새로운 비즈니스 로직 추가가 아니라, 기존 사용자-facing Core Commerce Flow를 공개 데모 경로에서 재현 가능하게 만드는 것을 목표로 한다.
@@ -1284,6 +1285,19 @@
 - Include
     - CloudFront HTTPS demo entrypoint 구성
     - 프론트 정적 파일 origin 연결
+    - S3 또는 동일 CloudFront static origin에 demo book thumbnail placeholder PNG 업로드
+    - `book-thumbnails/` prefix 기준 thumbnail asset 공개 경로 구성
+    - catalog demo data의 `thumbnail_url`을 CloudFront thumbnail URL로 연결
+    - category별 placeholder thumbnail 매핑 적용
+        - 백엔드 -> `backend.png`
+        - 데이터베이스 -> `database.png`
+        - 클라우드 -> `cloud.png`
+        - CS기초 -> `cs.png`
+        - 아키텍처 -> `architecture.png`
+        - 보안 -> `security.png`
+        - 테스트 -> `test.png`
+        - 운영 -> `ops.png`
+        - 기타 / 예외 -> `default.png`
     - `/api/**` 요청을 EC2 Spring Boot backend origin으로 라우팅
     - `/api/**` behavior에서 API cache disabled 적용
     - `/api/**` behavior에서 `Authorization`, `Content-Type` header 전달 확인
@@ -1329,6 +1343,13 @@
     - 운영 모니터링 고도화
     - EC2 origin 완전 비공개화
     - `/actuator/**` public demo endpoint 노출
+    - S3 파일 업로드 API
+    - presigned URL 기반 업로드
+    - 이미지 관리 API
+    - 이미지 리사이징 / 썸네일 변환 서버 구현
+    - 360권 각각의 고유 표지 이미지 제작
+    - 실제 도서 표지 이미지 수집 / 외부 이미지 크롤링
+    - 운영급 이미지 CDN 최적화
 
 - Fixed Policy
     - 공개 데모 기본 인증 흐름은 이메일 회원가입 / 이메일 인증 / 이메일 로그인으로 둔다.
@@ -1336,6 +1357,12 @@
     - 이메일 인증코드 표시 기능은 demo/dev convenience로만 사용하며, 운영 인증 정책으로 설명하지 않는다.
     - 프론트는 EC2 public URL을 직접 호출하지 않고 `/api/**` 상대경로로 백엔드 API를 호출한다.
     - CloudFront는 `/` 요청을 프론트 정적 파일로, `/api/**` 요청을 EC2 backend로 라우팅한다.
+    - S3 사용은 S30에서 demo static asset 제공으로만 제한한다.
+    - S30에서는 애플리케이션의 파일 업로드 / files 도메인 기능을 열지 않는다.
+    - book thumbnail은 준비된 placeholder PNG를 사용한다.
+    - 360권 전체에 고유 이미지를 만들지 않고, 같은 카테고리 도서는 같은 thumbnail을 사용한다.
+    - thumbnail asset은 CloudFront URL 기준으로 접근 가능해야 한다.
+    - catalog response의 `thumbnail_url`은 CloudFront를 통해 접근 가능한 URL을 가리켜야 한다.
     - `/api/**` 응답은 정적 리소스처럼 캐시하지 않는다.
     - `Authorization: Bearer {accessToken}` header가 EC2 backend까지 전달되어야 한다.
     - Refresh token은 현재 백엔드 방식에 맞춰 request body 기반으로 유지한다.
@@ -1367,6 +1394,10 @@
     - `/api/**` 요청이 CloudFront cache에 의해 잘못 재사용되지 않는다.
     - `/actuator/**`가 public demo 경로로 노출되지 않는다.
     - S31 README에 반영할 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, KakaoPay test/fallback 정책, demo limitations 값이 정리되어 있다.
+    - CloudFront URL로 `book-thumbnails/backend.png` 같은 thumbnail asset에 접근 가능하다.
+    - catalog 목록 / 상세 응답의 `thumbnail_url`이 실제 접근 가능한 CloudFront thumbnail URL을 가리킨다.
+    - 상품 목록 / 상세 화면에서 thumbnail 이미지가 깨지지 않는다.
+    - S31 README에 thumbnail은 S3 / CloudFront 기반 demo static asset이라는 제한이 정리되어 있다.
 
 ---
 
