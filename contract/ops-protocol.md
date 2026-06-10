@@ -1130,18 +1130,23 @@ S29에서 열지 않는 것:
 ## 18. CloudFront Demo Integration Rule
 
 S30 기준:
-
 - S30은 공개 데모 진입점만 추가하는 CloudFront Demo Integration 구간이다.
 - S30은 비즈니스 로직 확장이 아니다.
 - S30에서는 새 주문 / 결제 / 환불 / 배송 / 관리자 기능을 열지 않는다.
 - S30에서 S3는 애플리케이션 파일 업로드 기능이 아니라, CloudFront demo에서 사용할 정적 thumbnail asset 저장소로만 사용한다.
 - S30의 thumbnail asset은 준비된 placeholder PNG 9개를 사용한다.
 - 같은 category의 책은 같은 thumbnail을 사용한다.
+- S30은 frontend production build output이 아직 준비되지 않은 상태를 전제로 한다.
+- S30의 frontend entrypoint는 minimal placeholder `index.html`로 검증한다.
+- placeholder `index.html`은 frontend 구현 완료로 간주하지 않는다.
+- S30에서는 실제 frontend UI full smoke를 완료 조건으로 두지 않는다.
+- S30 이후 frontend 팀원은 production build output의 내용물을 같은 S3 bucket root에 업로드해 placeholder를 실제 frontend 화면으로 교체할 수 있다.
+- S30 runbook에는 frontend 팀원에게 넘길 S3 upload / CloudFront invalidation 권한 안내와 handoff message를 포함한다.
 
 포함할 것:
-
 - CloudFront HTTPS demo entrypoint
-- 프론트 정적 파일 공개 경로
+- S3 bucket 기반 frontend static origin
+- CloudFront / S3 entrypoint 검증용 placeholder `index.html`
 - S3 / CloudFront 기반 demo book thumbnail static asset 연결
 - `book-thumbnails/` prefix 기준 placeholder PNG 제공
 - catalog demo data의 `thumbnail_url`을 CloudFront thumbnail URL로 연결
@@ -1150,11 +1155,12 @@ S30 기준:
 - Authorization header 전달 확인
 - query string 전달 확인
 - API cache disabled 확인
-- demo data / smoke
+- CloudFront URL 기준 API smoke
+- frontend upload handoff guide
+- frontend teammate S3 upload / CloudFront invalidation 권한 안내
 - S31 README Demo 섹션에 반영할 값 정리
 
 제외할 것:
-
 - 운영급 도메인 고도화
 - CD
 - APM / tracing / dashboard
@@ -1172,6 +1178,12 @@ S30 기준:
 - 이미지 리사이징 / 변환 서버
 - 360권 각각의 고유 표지 이미지 제작
 - 실제 도서 표지 이미지 수집 / 크롤링
+- frontend production build output을 기다리는 것
+- 실제 frontend UI full smoke를 S30 완료 조건으로 삼는 것
+- frontend 전체 UI 구현
+- frontend source code 전체 S3 업로드
+- `src/`, `node_modules/`, `.env` S3 업로드
+- frontend CI/CD 자동 배포
 
 S30에서는 CloudFront / S3 / origin / behavior / cache policy / origin request policy / CORS 관련 최신 UI 또는 정책이 중요할 수 있으므로, 필요한 경우 Web Search Handoff를 먼저 요청한다.
 
@@ -1574,12 +1586,14 @@ Verify:
 ### S30 — CloudFront Demo Integration
 
 Goal:
-- CloudFront HTTPS demo entrypoint를 구성해 프론트 정적 파일과 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
-- S3 / CloudFront 기반 demo thumbnail static asset을 연결해 catalog 목록 / 상세 화면에서 book thumbnail이 깨지지 않게 한다.
+- frontend production build output이 아직 준비되지 않은 상태를 전제로 한다.
+- CloudFront HTTPS demo entrypoint를 구성해 placeholder frontend static page, S3 thumbnail static asset, 백엔드 `/api/**` 요청을 하나의 공개 데모 경로로 묶는다.
+- 실제 frontend UI full smoke는 S30 완료 조건으로 두지 않고, frontend build output 제공 이후 확인 대상으로 둔다.
 
 Include:
 - CloudFront demo entrypoint
-- 프론트 정적 파일 공개 경로
+- S3 bucket 기반 frontend static origin
+- placeholder `index.html` 업로드
 - S3 / CloudFront 기반 demo book thumbnail static asset 연결
 - `book-thumbnails/` prefix에 prepared placeholder PNG 업로드
 - catalog demo data의 `thumbnail_url`을 CloudFront thumbnail URL로 연결
@@ -1588,7 +1602,9 @@ Include:
 - Authorization header 전달 확인
 - query string 전달 확인
 - API cache disabled 확인
-- demo data / smoke
+- CloudFront URL 기준 API smoke
+- frontend upload handoff guide
+- frontend teammate S3 upload / CloudFront invalidation 권한 안내
 - S31 README Demo 섹션에 반영할 값 정리
 
 Exclude:
@@ -1608,17 +1624,24 @@ Exclude:
 - 이미지 리사이징 / 변환 서버
 - 360권 각각의 고유 표지 이미지 제작
 - 실제 도서 표지 이미지 수집 / 크롤링
+- frontend production build output을 기다리는 것
+- 실제 frontend UI full smoke를 S30 완료 조건으로 삼는 것
+- frontend 전체 UI 구현
+- frontend source code 전체 S3 업로드
+- `src/`, `node_modules/`, `.env` S3 업로드
+- frontend CI/CD 자동 배포
 
 Verify:
-- CloudFront URL 접속 가능
-- 프론트 정적 화면 접근 가능
-- `/api/**` 요청이 백엔드로 전달됨
-- Authorization header 전달 확인
-- API cache disabled 확인
-- demo smoke 성공
-- S31 README에 반영할 demo 값 정리
+- CloudFront URL 접속 시 placeholder page 접근 가능
 - CloudFront URL로 `book-thumbnails/backend.png` 같은 thumbnail asset 접근 가능
-- catalog 목록 / 상세 화면에서 thumbnail 이미지가 깨지지 않음
+- `/api/**` 요청이 백엔드로 전달됨
+- Authorization header 전달 설정 확인
+- query string 전달 설정 확인
+- API cache disabled 확인
+- `/actuator/**` public demo 미노출 확인
+- frontend upload handoff guide 정리
+- frontend teammate 권한 안내 정리
+- S31 README에 반영할 demo 값 정리
 
 ---
 
