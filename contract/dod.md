@@ -1276,15 +1276,20 @@
     - S29
 
 - Goal
-    - S3 정적 demo thumbnail asset을 CloudFront로 제공해 catalog 목록 / 상세 화면에서 책 썸네일이 깨지지 않게 한다.
+    - frontend production build output이 아직 준비되지 않은 상태를 전제로 한다.
     - CloudFront HTTPS 공개 데모 진입점을 구성한다.
-    - 사용자가 하나의 HTTPS URL로 프론트 화면에 접속하고, `/api/**` 경로를 통해 EC2 백엔드 API를 호출할 수 있게 한다.
-    - 이 슬라이스는 새로운 비즈니스 로직 추가가 아니라, 기존 사용자-facing Core Commerce Flow를 공개 데모 경로에서 재현 가능하게 만드는 것을 목표로 한다.
-    - Google OAuth2와 관리자/운영 흐름을 제외한 메인 사용자 흐름은 브라우저에서 직접 확인 가능해야 한다.
+    - minimal placeholder `index.html`을 S3 bucket root에 업로드해 CloudFront / S3 static entrypoint를 검증한다.
+    - S3 정적 demo thumbnail asset을 CloudFront로 제공해 catalog 목록 / 상세 응답의 `thumbnail_url`이 실제 접근 가능한 URL을 가리키게 한다.
+    - `/api/**` 요청을 EC2 Spring Boot backend origin으로 라우팅한다.
+    - `/api/**` behavior에서 Authorization header 전달, query string 전달, API cache disabled를 확인한다.
+    - S30은 실제 frontend UI full smoke를 완료 조건으로 두지 않는다.
+    - S30은 frontend 팀원이 이후 production build output을 업로드해 placeholder를 실제 화면으로 교체할 수 있는 handoff 기준을 정리한다.
+    - 이 슬라이스는 새로운 비즈니스 로직 추가가 아니라, 기존 백엔드 API를 공개 CloudFront demo path에서 접근 가능하게 만드는 인프라 연결 구간이다.
 
 - Include
     - CloudFront HTTPS demo entrypoint 구성
-    - 프론트 정적 파일 origin 연결
+    - S3 bucket 기반 frontend static origin 연결
+    - CloudFront / S3 entrypoint 검증용 minimal placeholder `index.html` 업로드
     - S3 또는 동일 CloudFront static origin에 demo book thumbnail placeholder PNG 업로드
     - `book-thumbnails/` prefix 기준 thumbnail asset 공개 경로 구성
     - catalog demo data의 `thumbnail_url`을 CloudFront thumbnail URL로 연결
@@ -1303,29 +1308,32 @@
     - `/api/**` behavior에서 `Authorization`, `Content-Type` header 전달 확인
     - `/api/**` behavior에서 query string 전달 확인
     - `/api/**` behavior에서 GET / POST / PATCH / DELETE / OPTIONS 요청 가능 여부 확인
-    - 프론트 API base URL을 `/api` 상대경로 기준으로 고정
-    - 데모 계정 준비
-    - S29에서 보강한 demo catalog data 기반 smoke 확인
-    - 사용자-facing Core Commerce Flow 클릭 smoke 확인
-        - 회원가입
-        - 이메일 인증코드 표시 / 입력
-        - 이메일 로그인
-        - 상품 목록 / 상세 / 검색
-        - 장바구니 담기 / 수량 변경 / 삭제
-        - 주문 생성
-        - KakaoPay test 결제 ready / approve / callback smoke
-        - 내 주문 목록 / 상세
-        - 주문 취소
-        - 환불 요청 생성
-    - KakaoPay test/dev credential 기반 HTTP 결제 smoke
-    - KakaoPay HTTP test 결제가 provider / callback / credential 문제로 불안정한 경우 local/mock payment flow fallback 확인
+    - CloudFront URL 기준 API smoke 확인
+        - `/api/health`
+        - catalog 목록
+        - catalog 검색
+        - catalog 정렬
+        - 필요한 경우 인증 API 최소 smoke
+    - EC2 origin 접근을 위해 필요한 CloudFront origin-facing 접근 경로 확인
+    - `/actuator/**` public demo endpoint 미노출 확인
+    - frontend 팀원 upload handoff guide 작성
+        - S3에 올릴 것은 source code가 아니라 production build output의 내용물이다.
+        - `dist/` 또는 `build/` 폴더 자체를 중첩 업로드하지 않는다.
+        - `index.html`은 S3 bucket root에 위치해야 한다.
+        - `assets/` 등 정적 리소스 경로가 깨지지 않아야 한다.
+        - `src/`, `node_modules/`, `.env`는 S3에 올리지 않는다.
+        - frontend API base URL은 `/api` 상대경로를 사용한다.
+        - `book-thumbnails/` prefix는 삭제하거나 덮어쓰지 않는다.
+        - frontend build 교체 후 이전 화면이 보이면 CloudFront invalidation을 수행할 수 있다.
+    - frontend 팀원에게 S3 upload / CloudFront invalidation 권한을 넘기는 방법 안내
+    - frontend 팀원에게 전달할 현재 상태 / 업로드 방식 / 확인 URL 안내 문구 작성
     - README Demo 섹션에 반영할 값 정리
-        - Demo URL
-        - Demo Account
-        - Demo flows
-        - Demo limitations
-        - OAuth2 demo policy
-        - KakaoPay test payment / fallback policy
+        - CloudFront Demo URL
+        - S3 bucket
+        - thumbnail URL example
+        - API route policy
+        - frontend placeholder limitation
+        - frontend handoff policy
 
 - Exclude
     - 새로운 비즈니스 로직 추가
@@ -1350,6 +1358,14 @@
     - 360권 각각의 고유 표지 이미지 제작
     - 실제 도서 표지 이미지 수집 / 외부 이미지 크롤링
     - 운영급 이미지 CDN 최적화
+    - frontend production build output을 기다리는 것
+    - 실제 frontend UI full smoke를 S30 완료 조건으로 삼는 것
+    - frontend 전체 UI 구현
+    - frontend source code 전체를 S3에 업로드
+    - `src/`, `node_modules/`, `.env`, 개발용 설정 파일을 S3에 업로드
+    - frontend CI/CD 자동 배포
+    - frontend build pipeline 고도화
+    - 실제 frontend 화면 미완성을 이유로 CloudFront / S3 / API routing 검증을 미루는 것
 
 - Fixed Policy
     - 공개 데모 기본 인증 흐름은 이메일 회원가입 / 이메일 인증 / 이메일 로그인으로 둔다.
@@ -1377,27 +1393,32 @@
     - 환불은 사용자 환불 요청 생성까지만 공개 데모에 포함한다.
     - 환불 승인 / 거절 / 처리 및 운영 PG 환불 검증은 관리자/운영 영역으로 제외한다.
     - S30은 CloudFront 데모 연동과 기존 사용자-facing 흐름 공개만 다루며, 기존 S26~S29의 배포 / 재현 / 환경 / 성능 근거를 대체하지 않는다.
+    - S30의 frontend entrypoint는 실제 frontend production build output이 아니라 placeholder `index.html`을 기준으로 진행한다.
+    - placeholder `index.html`은 CloudFront / S3 entrypoint 검증용 정적 안내 페이지이며, frontend 기능 구현 완료로 간주하지 않는다.
+    - S30 결과를 “실제 frontend UI demo 완료”로 표현하지 않는다.
+    - S30의 최소 완료 기준은 CloudFront HTTPS entrypoint, S3 static origin, thumbnail static asset, `/api/**` EC2 routing, Authorization / query string / cache policy, API smoke 확인이다.
+    - frontend 팀원은 S30 이후 production build output의 내용물을 같은 S3 bucket root에 업로드해 placeholder를 실제 frontend 화면으로 교체한다.
+    - frontend upload는 source code 업로드가 아니라 production build output 업로드를 의미한다.
+    - frontend 팀원에게 넘길 권한 안내는 S3 static object upload와 CloudFront invalidation에 한정한다.
+    - frontend 팀원은 EC2, RDS, backend env, actuator, DB, backend secret을 다루지 않는다.
 
 - Verify
-    - CloudFront HTTPS Demo URL 접속 시 프론트 화면이 열린다.
-    - 프론트에서 `/api/health` 호출이 성공한다.
-    - 이메일 인증코드 표시 / 입력을 통해 회원가입 flow가 성공한다.
-    - 이메일 로그인 후 access token이 `Authorization: Bearer` header로 후속 API에 전달된다.
-    - 상품 목록 / 상세 / 검색이 프론트 화면에서 동작한다.
-    - 장바구니 담기 / 수량 변경 / 삭제 요청이 성공한다.
-    - 주문 생성 요청이 성공한다.
-    - KakaoPay test 결제 ready / approve / callback 흐름이 성공한다.
-    - test 결제 흐름을 사용할 수 없는 경우 local/mock payment flow로 동일한 주문 결제 상태 전이가 재현된다.
-    - 내 주문 목록 / 상세 조회가 성공한다.
-    - 주문 취소 요청이 성공한다.
-    - 환불 요청 생성이 성공하고 요청 접수 상태를 확인할 수 있다.
+    - CloudFront HTTPS Demo URL 접속 시 placeholder `index.html`이 열린다.
+    - CloudFront URL로 `book-thumbnails/backend.png` 같은 thumbnail asset에 접근 가능하다.
+    - CloudFront URL의 `/api/health` 접근이 성공한다.
+    - CloudFront URL의 catalog 목록 API 접근이 성공한다.
+    - CloudFront URL의 catalog 검색 API 접근이 성공한다.
+    - CloudFront URL의 catalog 정렬 query string이 backend까지 전달된다.
+    - catalog 목록 / 상세 응답의 `thumbnail_url`이 실제 접근 가능한 CloudFront thumbnail URL을 가리킨다.
+    - `/api/**` behavior에서 `Authorization` header 전달 설정이 확인되어 있다.
+    - `/api/**` behavior에서 query string 전달 설정이 확인되어 있다.
+    - `/api/**` behavior에서 API cache disabled 설정이 확인되어 있다.
     - `/api/**` 요청이 CloudFront cache에 의해 잘못 재사용되지 않는다.
     - `/actuator/**`가 public demo 경로로 노출되지 않는다.
-    - S31 README에 반영할 Demo URL, Demo Account, 기본 데모 흐름, OAuth2 제외 정책, KakaoPay test/fallback 정책, demo limitations 값이 정리되어 있다.
-    - CloudFront URL로 `book-thumbnails/backend.png` 같은 thumbnail asset에 접근 가능하다.
-    - catalog 목록 / 상세 응답의 `thumbnail_url`이 실제 접근 가능한 CloudFront thumbnail URL을 가리킨다.
-    - 상품 목록 / 상세 화면에서 thumbnail 이미지가 깨지지 않는다.
-    - S31 README에 thumbnail은 S3 / CloudFront 기반 demo static asset이라는 제한이 정리되어 있다.
+    - frontend 팀원에게 전달할 upload handoff guide가 정리되어 있다.
+    - frontend 팀원에게 S3 upload / CloudFront invalidation 권한을 넘기는 방법이 정리되어 있다.
+    - frontend 팀원에게 전달할 현재 상태 / 업로드 방식 / 확인 URL 안내 문구가 정리되어 있다.
+    - S31 README에 반영할 CloudFront Demo URL, thumbnail static asset, API routing policy, frontend placeholder limitation, frontend handoff policy 값이 정리되어 있다.
 
 ---
 
