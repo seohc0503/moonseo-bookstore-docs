@@ -1,35 +1,15 @@
-<!--
-README draft v3-final-candidate.
-
-Final diagram policy for this draft:
-- Dev Demo Architecture: keep simple, show CloudFront / S3 / EC2 / RDS / Actuator boundary.
-- Core Transaction Flow: show refund completion and full/partial refund PaymentStatus branch.
-- Payment Settlement Sequence:
-  - omit Client / payment-ready UX to keep the diagram focused
-  - include KakaoPay as the source of approve / webhook events
-  - do not use Mermaid rect/color blocks due to dark-mode readability issues
-  - merge Book stock and InventoryLedger into Book / Ledger participant to reduce width
-  - express transaction consistency with Note only
-
-Before replacing README.md, verify:
-- local run commands and env file names
-- Swagger/OpenAPI paths
-- demo URL exposure policy
-- public docs paths under /docs
--->
-
 # Moonseo Bookstore Backend
 
-Java / Spring Boot 기반 온라인 서점 백엔드 프로젝트입니다.
+Moonseo Bookstore는 온라인 서점 프로젝트입니다.
 
-이 repository는 회원, 카탈로그, 장바구니, 주문, 결제, 환불, 재고 흐름을 제공하는 백엔드 API를 다룹니다.  
-핵심 구현 범위는 주문 생성 이후 결제 승인, 재고 차감, 환불 확정, 재고 복구로 이어지는 커머스 거래 흐름의 상태 전이와 데이터 정합성입니다.
+이 repository는 그중 Java / Spring Boot 기반 백엔드 API 구현과 backend-side dev demo 구성을 다룹니다.  
+회원, 카탈로그, 장바구니, 주문, 결제, 환불, 재고 흐름을 제공하며, 핵심 구현 범위는 주문 생성 이후 결제 승인, 재고 차감, 환불 확정, 재고 복구로 이어지는 커머스 거래 흐름의 상태 전이와 데이터 정합성입니다.
 
 ---
 
 ## 1. Overview
 
-Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 백엔드 프로젝트입니다.
+Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 프로젝트입니다. 이 repository는 백엔드 API 범위를 다룹니다.
 
 주요 흐름은 다음과 같습니다.
 
@@ -45,7 +25,7 @@ Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 백엔드 �
 → 재고 복구
 ```
 
-이 프로젝트에서 중점적으로 구현한 내용은 다음입니다.
+이 repository에서 중점적으로 구현한 내용은 다음입니다.
 
 - cart 기반 주문 생성과 주문 상품 snapshot
 - 서버 기준 주문/결제/환불 금액 계산
@@ -106,7 +86,7 @@ flowchart TD
 - `/api/health`: public health endpoint
 - `/actuator/**`: public API surface에서 제외
 
-이 구성은 dev demo entrypoint 목적입니다.  
+이 구성은 dev demo entrypoint를 위한 것입니다.  
 custom domain, WAF, ALB, CD, production monitoring은 현재 범위에 포함하지 않습니다.
 
 ---
@@ -173,7 +153,7 @@ Refund amount = order_items.unit_price × refund quantity
 
 같은 주문에 기존 `READY` payment가 있으면 새 PG ready를 호출하지 않고 기존 `READY` payment를 재사용합니다.
 
-이를 통해 같은 주문에 여러 `READY` 결제 시도가 불필요하게 쌓이는 상황을 줄였습니다.
+같은 주문에 여러 `READY` 결제 시도가 불필요하게 쌓이지 않도록 하기 위한 정책입니다.
 
 ---
 
@@ -216,7 +196,7 @@ sequenceDiagram
     Settlement-->>API: return settled result
 ```
 
-동일 거래의 중복 성공 이벤트는 현재 settled result를 반환하고, 상태 변경 / 재고 차감 / 원장 기록을 다시 수행하지 않습니다.
+동일 거래의 중복 성공 이벤트는 기존 처리 결과를 반환하고, 상태 변경 / 재고 차감 / 원장 기록을 다시 수행하지 않습니다.
 
 ---
 
@@ -340,7 +320,7 @@ Query / Index Audit은 위 대표 조회 경로를 대상으로 진행했습니�
 ### Admin Boundary
 
 `/api/admin/**`는 `ADMIN` role이 필요한 API boundary입니다.  
-현재 범위에서는 admin 운영 기능 전체가 아니라 admin 접근 경계 확인을 중심으로 둡니다.
+admin 운영 기능 전체는 현재 범위에 포함하지 않고, admin 접근 경계 확인을 중심으로 둡니다.
 
 ---
 
@@ -410,7 +390,7 @@ API smoke examples:
 ```
 
 Frontend application source와 production build artifact는 이 repository 범위에 포함하지 않습니다.  
-이 repository는 backend API와 `/api/*` routing 기준을 다룹니다.
+이 repository는 backend API와 CloudFront `/api/*` routing 기준을 다룹니다.
 
 ---
 
@@ -474,11 +454,11 @@ Frontend application source와 production build artifact는 이 repository 범�
 
 ## 11. Documentation
 
-이 README에는 프로젝트의 핵심 흐름과 실행 기준만 요약합니다.
+이 README에는 repository의 핵심 흐름과 실행 기준만 요약합니다.
 
-상세 설계 문서는 공개 범위에 맞춰 main repository의 `docs/` 아래에 선별 정리하는 것을 기준으로 합니다.
+상세 설계 문서는 공개 가능한 범위만 선별해 main repository의 `docs/` 아래에 정리할 예정입니다.
 
-예정 문서:
+문서 후보:
 
 ```text
 docs/architecture.md
@@ -493,7 +473,7 @@ docs/decisions/
 
 ## 12. Development Log
 
-프로젝트 진행 과정은 Velog에 slice 단위 개발 기록으로 정리했습니다.
+프로젝트 진행 과정은 Velog에 개발 단계별 기록으로 정리했습니다.
 
 기록 범위:
 
@@ -512,7 +492,7 @@ docs/decisions/
 
 ## 13. Repository Scope Summary
 
-이 repository는 Moonseo Bookstore의 backend API와 backend-side dev demo 구성을 다룹니다.
+이 repository는 Moonseo Bookstore의 백엔드 API와 backend-side dev demo 구성을 다룹니다.
 
 주요 구현 범위는 다음입니다.
 
