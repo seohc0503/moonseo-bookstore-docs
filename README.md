@@ -1,5 +1,10 @@
 <!--
-README draft v1.
+README draft v2.
+Changes from v1:
+- Dev Demo Architecture diagram: S3 node includes static / thumbnail assets.
+- Core Transaction Flow diagram: full refund / partial refund PaymentStatus branch restored.
+- Payment Settlement Sequence diagram: idempotency / conflict check and single transaction consistency boundary clarified.
+
 Before replacing README.md, verify:
 - local run commands and env file names
 - Swagger/OpenAPI paths
@@ -78,7 +83,7 @@ CloudFront를 dev demo entrypoint로 두고, 정적 자산과 API 요청을 분�
 flowchart TD
     User[User / Browser] --> CF[CloudFront]
 
-    CF -->|default behavior| S3[S3 Private Bucket<br/>Static Assets]
+    CF -->|default behavior| S3[S3 Private Bucket<br/>Static / Thumbnail Assets]
     CF -->|/api/* behavior| EC2[EC2<br/>Spring Boot API]
 
     EC2 --> RDS[(RDS MySQL)]
@@ -119,6 +124,10 @@ flowchart LR
 
     RefundCompleted --> StockRestore[Book Stock<br/>Restore]
     RefundCompleted --> VoidLedger[InventoryLedger<br/>VOID +qty]
+    RefundCompleted --> FullRefund{Full Refund?}
+
+    FullRefund -->|Yes| PaymentCanceled[Payment<br/>CANCELED]
+    FullRefund -->|No| PaymentRemainSuccess[Payment<br/>SUCCESS 유지]
 ```
 
 ### OrderStatus
@@ -170,33 +179,34 @@ KakaoPay approve와 webhook은 같은 결제 성공 사실을 중복으로 전�
 sequenceDiagram
     autonumber
 
-    participant Client
-    participant KakaoPay
     participant API as Payment API
     participant Settlement as Settlement Service
     participant Payment
-    participant Order
     participant Book
+    participant Order
     participant Ledger as InventoryLedger
 
-    Client->>API: payment ready request
-    API->>KakaoPay: ready(orderNo, amount)
-    KakaoPay-->>API: transaction_id, redirect_url
-    API-->>Client: redirect_url
-
-    KakaoPay-->>API: approve / callback
-    KakaoPay-->>API: webhook
-
     API->>Settlement: settle(transaction_id, amount)
-    Settlement->>Payment: find by transaction_id with lock
 
-    alt already settled
+    Settlement->>Payment: find by transaction_id with lock
+    Settlement->>Settlement: check idempotency / conflict
+
+    alt already SUCCESS with same transaction
         Settlement-->>API: return settled result
+    else conflict
+        Settlement-->>API: reject settlement
     else first settlement
-        Settlement->>Order: change status to PAID
-        Settlement->>Book: lock and decrease stock
-        Settlement->>Ledger: record ORDER ledger
-        Settlement->>Payment: change status to SUCCESS
+        Settlement->>Book: lock target Book rows
+        Settlement->>Book: validate stock
+
+        rect rgb(245, 245, 245)
+            Note over Settlement,Ledger: single transaction consistency boundary
+            Settlement->>Payment: mark SUCCESS
+            Settlement->>Order: mark PAID
+            Settlement->>Book: decrease stock
+            Settlement->>Ledger: record ORDER ledger
+        end
+
         Settlement-->>API: return settled result
     end
 ```
