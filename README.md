@@ -396,59 +396,26 @@ Frontend application source와 production build artifact는 이 repository 범�
 
 ## 10. Scope
 
-### Included
+이 repository는 Moonseo Bookstore의 백엔드 API 구현과 backend-side dev demo 구성을 다룹니다.
 
-- 회원가입 / 로그인
-- 이메일 인증
-- JWT access / refresh
-- refresh token rotation
-- logout revoke
-- Google OAuth2 backend login
-- owner-only resource boundary
-- profile / address
-- catalog / search
-- cart
-- order create / read / cancel
+주요 범위:
+
+- 인증 / 인가
+- 카탈로그 / 장바구니 / 주문
 - KakaoPay ready / approve / callback / webhook
-- payment settlement idempotency
-- refund request / finalization
-- inventory ledger
-- stock concurrency control
-- Query / Index Audit
+- 결제 settlement 멱등 처리
+- 환불 요청 / 확정
+- 재고 차감 / 복구와 inventory ledger
+- 대표 조회 Query / Index Audit
 - Docker Compose local reproduction
-- GitHub Actions build/test
-- EC2 / RDS dev deployment
-- CloudFront / S3 / EC2 API routing
+- EC2 / RDS / CloudFront / S3 기반 dev demo API routing
 
-### Out of Scope
+현재 repository 범위에 포함하지 않는 항목:
 
-- 배송 상태 전이
+- frontend application source와 production build artifact
+- 배송, 리뷰, 위시리스트 등 커머스 확장 기능
 - 관리자 운영 기능 전체
-- 리뷰
-- 위시리스트
-- 공지 / FAQ / 문의
-- Direct buy
-- 외부 도서 import API
-- S3 file upload API
-- presigned URL upload
-- 이미지 리사이징
-- 실제 도서별 표지 연동
-- QueryDSL
-- FULLTEXT / search engine
-- Redis
-- Kafka
-- CD
-- Docker registry / image push workflow
-- Terraform
-- Kubernetes
-- ALB
-- WAF
-- custom domain
-- production monitoring
-- APM / tracing / alerting
-- provider signature verification hardening
-- production payment operation
-- production load test
+- production-grade deployment, monitoring, payment operation
 
 ---
 
@@ -473,20 +440,9 @@ docs/decisions/
 
 ## 12. Development Log
 
-프로젝트 진행 과정은 Velog에 개발 단계별 기록으로 정리했습니다.
+프로젝트 진행 과정은 Velog에 개발 단계별 로그로 정리했습니다.
 
-기록 범위:
-
-- 요구사항 정리
-- 도메인 정책과 상태 전이
-- JPA 학습
-- 인증 / 인가
-- Catalog / Cart / Order
-- KakaoPay ready / approve / webhook
-- Refund validation / finalization
-- Inventory ledger
-- Stock concurrency
-- Query / Index Audit
+설계 기준, 구현 과정, 학습 내용, 주요 검증 결과를 단계별로 기록했으며, 상세 글 목록은 Velog series에서 확인할 수 있습니다.
 
 ---
 
