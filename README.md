@@ -199,24 +199,21 @@ sequenceDiagram
     API->>Settlement: settle(transaction_id, amount)
 
     Settlement->>Payment: lock payment by transaction_id
-    Settlement->>Settlement: idempotency / conflict check
+    Settlement->>Settlement: check idempotency / conflict
 
-    alt already settled
-        Settlement-->>API: return current result
-    else conflict
-        Settlement-->>API: reject settlement
-    else first settlement
-        Settlement->>Inventory: lock target books
-        Settlement->>Inventory: validate stock
+    Note over Settlement,Payment: already settled → return current result
+    Note over Settlement,Payment: conflict → reject settlement
 
-        Note over Payment,Inventory: apply in one DB transaction
-        Settlement->>Payment: Payment.status = SUCCESS
-        Settlement->>Order: Order.status = PAID
-        Settlement->>Inventory: Book.stockQty decrease
-        Settlement->>Inventory: InventoryLedger(ORDER, -qty)
+    Settlement->>Inventory: lock target books
+    Settlement->>Inventory: validate stock
 
-        Settlement-->>API: return settled result
-    end
+    Note over Payment,Inventory: first settlement applies in one DB transaction
+    Settlement->>Payment: Payment.status = SUCCESS
+    Settlement->>Order: Order.status = PAID
+    Settlement->>Inventory: Book.stockQty decrease
+    Settlement->>Inventory: InventoryLedger(ORDER, -qty)
+
+    Settlement-->>API: return settled result
 ```
 
 동일 거래의 중복 성공 이벤트는 현재 settled result를 반환하고, 상태 변경 / 재고 차감 / 원장 기록을 다시 수행하지 않습니다.
