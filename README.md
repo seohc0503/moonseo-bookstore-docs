@@ -2,7 +2,7 @@
 
 Moonseo Bookstore는 온라인 서점 프로젝트입니다.
 
-이 repository는 그중 Java / Spring Boot 기반 백엔드 API 구현과 backend-side dev demo 구성을 다룹니다.  
+이 repository는 그중 Java / Spring Boot 기반 백엔드 API 구현과 백엔드 기준 dev demo 구성을 다룹니다.  
 회원, 카탈로그, 장바구니, 주문, 결제, 환불, 재고 흐름을 제공하며, 핵심 구현 범위는 주문 생성 이후 결제 승인, 재고 차감, 환불 확정, 재고 복구로 이어지는 커머스 거래 흐름의 상태 전이와 데이터 정합성입니다.
 
 ---
@@ -389,14 +389,14 @@ API smoke examples:
 /api/catalog/books?page=0&size=10&sort=newest
 ```
 
-Frontend application source와 production build artifact는 이 repository 범위에 포함하지 않습니다.  
-이 repository는 backend API와 CloudFront `/api/*` routing 기준을 다룹니다.
+프론트엔드 정적 파일은 별도 빌드 결과물을 S3에 배포하는 방식으로 연동하며, 이 repository에는 포함하지 않습니다.  
+이 repository는 백엔드 API와 CloudFront `/api/*` routing 기준을 제공합니다.
 
 ---
 
-## 10. Scope
+## 10. Repository Scope
 
-이 repository는 Moonseo Bookstore의 백엔드 API 구현과 backend-side dev demo 구성을 다룹니다.
+이 repository는 Moonseo Bookstore의 백엔드 API 구현과 백엔드 기준 dev demo 구성을 다룹니다.
 
 주요 범위:
 
@@ -412,10 +412,10 @@ Frontend application source와 production build artifact는 이 repository 범�
 
 현재 repository 범위에 포함하지 않는 항목:
 
-- frontend application source와 production build artifact
+- 프론트엔드 애플리케이션 소스와 빌드 결과물
 - 배송, 리뷰, 위시리스트 등 커머스 확장 기능
 - 관리자 운영 기능 전체
-- production-grade deployment, monitoring, payment operation
+- 운영급 배포 / 모니터링 / 실결제 운영
 
 ---
 
@@ -425,17 +425,6 @@ Frontend application source와 production build artifact는 이 repository 범�
 
 상세 설계 문서는 공개 가능한 범위만 선별해 main repository의 `docs/` 아래에 정리할 예정입니다.
 
-문서 후보:
-
-```text
-docs/architecture.md
-docs/domain-flow.md
-docs/payment-settlement.md
-docs/refund-inventory.md
-docs/query-index-audit.md
-docs/decisions/
-```
-
 ---
 
 ## 12. Development Log
@@ -443,28 +432,3 @@ docs/decisions/
 프로젝트 진행 과정은 Velog에 개발 단계별 로그로 정리했습니다.
 
 설계 기준, 구현 과정, 학습 내용, 주요 검증 결과를 단계별로 기록했으며, 상세 글 목록은 Velog series에서 확인할 수 있습니다.
-
----
-
-## 13. Repository Scope Summary
-
-이 repository는 Moonseo Bookstore의 백엔드 API와 backend-side dev demo 구성을 다룹니다.
-
-주요 구현 범위는 다음입니다.
-
-```text
-Auth / Catalog / Cart / Order / Payment / Refund / Inventory
-```
-
-핵심 정합성 흐름은 다음입니다.
-
-```text
-Order PLACED
-→ Payment READY
-→ Payment SUCCESS
-→ Order PAID
-→ InventoryLedger ORDER
-→ Refund REQUESTED
-→ Refund COMPLETED
-→ InventoryLedger VOID
-```
