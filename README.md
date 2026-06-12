@@ -117,21 +117,24 @@ custom domain, WAF, ALB, CD, production monitoring은 현재 범위에 포함하
 
 ```mermaid
 flowchart LR
-    Cart["Cart"] --> OrderPlaced["Order<br/>PLACED"]
-    OrderPlaced --> PaymentReady["Payment<br/>READY"]
-    PaymentReady --> Settlement["Payment SUCCESS<br/>Settlement"]
+    Cart["Cart<br/>장바구니"] --> OrderPlaced["Order.status = PLACED<br/>주문 생성"]
+    OrderPlaced --> PaymentReady["Payment.status = READY<br/>결제 준비"]
+    PaymentReady --> Settlement["Settlement<br/>결제 성공 처리"]
 
-    Settlement --> OrderPaid["Order<br/>PAID"]
-    Settlement --> InventoryOrder["Stock decrease<br/>+ ORDER ledger"]
+    Settlement --> PaymentSuccess["Payment.status = SUCCESS<br/>결제 성공"]
+    Settlement --> OrderPaid["Order.status = PAID<br/>주문 결제 완료"]
+    Settlement --> StockDecrease["Book.stockQty 감소<br/>재고 차감"]
+    Settlement --> OrderLedger["InventoryLedger<br/>ORDER (-qty)"]
 
-    OrderPaid --> RefundRequested["Refund<br/>REQUESTED"]
-    RefundRequested --> RefundCompleted["Refund<br/>COMPLETED"]
+    OrderPaid --> RefundRequested["Refund.status = REQUESTED<br/>환불 요청"]
+    RefundRequested --> RefundCompleted["Refund.status = COMPLETED<br/>환불 완료"]
 
-    RefundCompleted --> InventoryVoid["Stock restore<br/>+ VOID ledger"]
-    RefundCompleted --> FullRefund{"Full Refund?"}
+    RefundCompleted --> StockRestore["Book.stockQty 증가<br/>재고 복구"]
+    RefundCompleted --> VoidLedger["InventoryLedger<br/>VOID (+qty)"]
+    RefundCompleted --> FullRefund{"Full refund?<br/>전액 환불?"}
 
-    FullRefund -->|Yes| PaymentCanceled["Payment<br/>CANCELED"]
-    FullRefund -->|No| PaymentSuccessRetained["Payment<br/>SUCCESS retained"]
+    FullRefund -->|Yes| PaymentCanceled["Payment.status = CANCELED<br/>전액 환불"]
+    FullRefund -->|No| PaymentRetained["Payment.status = SUCCESS<br/>부분 환불 후 유지"]
 ```
 
 ### OrderStatus
@@ -207,9 +210,10 @@ sequenceDiagram
         Settlement->>Inventory: validate stock
 
         Note over Payment,Inventory: apply in one DB transaction
-        Settlement->>Payment: mark SUCCESS
-        Settlement->>Order: mark PAID
-        Settlement->>Inventory: decrease stock and record ORDER ledger
+        Settlement->>Payment: Payment.status = SUCCESS
+        Settlement->>Order: Order.status = PAID
+        Settlement->>Inventory: Book.stockQty decrease
+        Settlement->>Inventory: InventoryLedger(ORDER, -qty)
 
         Settlement-->>API: return settled result
     end
