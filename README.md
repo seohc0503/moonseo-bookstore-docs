@@ -116,25 +116,22 @@ custom domain, WAF, ALB, CD, production monitoring은 현재 범위에 포함하
 주문 생성 시점에는 `PLACED` 주문과 주문 상품 snapshot을 만들고, 실제 재고 차감은 결제 성공 settlement 시점에 처리합니다.
 
 ```mermaid
-flowchart TD
+flowchart LR
     Cart["Cart"] --> OrderPlaced["Order<br/>PLACED"]
     OrderPlaced --> PaymentReady["Payment<br/>READY"]
     PaymentReady --> Settlement["Payment SUCCESS<br/>Settlement"]
 
-    Settlement --> PaymentSuccess["Payment<br/>SUCCESS"]
     Settlement --> OrderPaid["Order<br/>PAID"]
-    Settlement --> StockDecrease["Book Stock<br/>Decrease"]
-    Settlement --> OrderLedger["InventoryLedger<br/>ORDER -qty"]
+    Settlement --> InventoryOrder["Stock decrease<br/>+ ORDER ledger"]
 
     OrderPaid --> RefundRequested["Refund<br/>REQUESTED"]
     RefundRequested --> RefundCompleted["Refund<br/>COMPLETED"]
 
-    RefundCompleted --> StockRestore["Book Stock<br/>Restore"]
-    RefundCompleted --> VoidLedger["InventoryLedger<br/>VOID +qty"]
+    RefundCompleted --> InventoryVoid["Stock restore<br/>+ VOID ledger"]
     RefundCompleted --> FullRefund{"Full Refund?"}
 
     FullRefund -->|Yes| PaymentCanceled["Payment<br/>CANCELED"]
-    FullRefund -->|No| PaymentRemainSuccess["Payment<br/>SUCCESS retained"]
+    FullRefund -->|No| PaymentSuccessRetained["Payment<br/>SUCCESS retained"]
 ```
 
 ### OrderStatus
@@ -185,22 +182,37 @@ KakaoPay approve와 webhook은 같은 결제 성공 사실을 중복으로 전�
 아래 다이어그램은 payment ready 이후 전체 UX가 아니라, KakaoPay 결과 이벤트가 backend settlement로 합류하는 구간을 나타냅니다.
 
 ```mermaid
-flowchart LR
-    Cart["Cart"] --> OrderPlaced["Order<br/>PLACED"]
-    OrderPlaced --> PaymentReady["Payment<br/>READY"]
-    PaymentReady --> Settlement["Payment SUCCESS<br/>Settlement"]
+sequenceDiagram
+    autonumber
 
-    Settlement --> OrderPaid["Order<br/>PAID"]
-    Settlement --> InventoryOrder["Stock decrease<br/>+ ORDER ledger"]
+    participant KakaoPay
+    participant API as Payment API
+    participant Settlement
+    participant Payment
+    participant Order
+    participant Inventory as Book / Ledger
 
-    OrderPaid --> RefundRequested["Refund<br/>REQUESTED"]
-    RefundRequested --> RefundCompleted["Refund<br/>COMPLETED"]
+    KakaoPay-->>API: approve callback / webhook event
+    API->>Settlement: settle(transaction_id, amount)
 
-    RefundCompleted --> InventoryVoid["Stock restore<br/>+ VOID ledger"]
-    RefundCompleted --> FullRefund{"Full Refund?"}
+    Settlement->>Payment: lock payment by transaction_id
+    Settlement->>Settlement: idempotency / conflict check
 
-    FullRefund -->|Yes| PaymentCanceled["Payment<br/>CANCELED"]
-    FullRefund -->|No| PaymentSuccessRetained["Payment<br/>SUCCESS retained"]
+    alt already settled
+        Settlement-->>API: return current result
+    else conflict
+        Settlement-->>API: reject settlement
+    else first settlement
+        Settlement->>Inventory: lock target books
+        Settlement->>Inventory: validate stock
+
+        Note over Payment,Inventory: apply in one DB transaction
+        Settlement->>Payment: mark SUCCESS
+        Settlement->>Order: mark PAID
+        Settlement->>Inventory: decrease stock and record ORDER ledger
+
+        Settlement-->>API: return settled result
+    end
 ```
 
 동일 거래의 중복 성공 이벤트는 현재 settled result를 반환하고, 상태 변경 / 재고 차감 / 원장 기록을 다시 수행하지 않습니다.
