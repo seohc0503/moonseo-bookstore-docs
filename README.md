@@ -1,9 +1,15 @@
 <!--
-README draft v2.
-Changes from v1:
-- Dev Demo Architecture diagram: S3 node includes static / thumbnail assets.
-- Core Transaction Flow diagram: full refund / partial refund PaymentStatus branch restored.
-- Payment Settlement Sequence diagram: idempotency / conflict check and single transaction consistency boundary clarified.
+README draft v3-final-candidate.
+
+Final diagram policy for this draft:
+- Dev Demo Architecture: keep simple, show CloudFront / S3 / EC2 / RDS / Actuator boundary.
+- Core Transaction Flow: show refund completion and full/partial refund PaymentStatus branch.
+- Payment Settlement Sequence:
+  - omit Client / payment-ready UX to keep the diagram focused
+  - include KakaoPay as the source of approve / webhook events
+  - do not use Mermaid rect/color blocks due to dark-mode readability issues
+  - merge Book stock and InventoryLedger into Book / Ledger participant to reduce width
+  - express transaction consistency with Note only
 
 Before replacing README.md, verify:
 - local run commands and env file names
@@ -81,14 +87,14 @@ CloudFront를 dev demo entrypoint로 두고, 정적 자산과 API 요청을 분�
 
 ```mermaid
 flowchart TD
-    User[User / Browser] --> CF[CloudFront]
+    User["User / Browser"] --> CF["CloudFront"]
 
-    CF -->|default behavior| S3[S3 Private Bucket<br/>Static / Thumbnail Assets]
-    CF -->|/api/* behavior| EC2[EC2<br/>Spring Boot API]
+    CF -->|default behavior| S3["S3 Private Bucket<br/>Static / Thumbnail Assets"]
+    CF -->|/api/* behavior| EC2["EC2<br/>Spring Boot API"]
 
-    EC2 --> RDS[(RDS MySQL)]
+    EC2 --> RDS[("RDS MySQL")]
 
-    EC2 -. local/internal .-> Actuator[Actuator<br/>health / info / metrics]
+    EC2 -. local/internal .-> Actuator["Actuator<br/>health / info / metrics"]
 ```
 
 구성 요약:
@@ -110,24 +116,25 @@ custom domain, WAF, ALB, CD, production monitoring은 현재 범위에 포함하
 주문 생성 시점에는 `PLACED` 주문과 주문 상품 snapshot을 만들고, 실제 재고 차감은 결제 성공 settlement 시점에 처리합니다.
 
 ```mermaid
-flowchart LR
-    Cart[Cart] --> OrderPlaced[Order<br/>PLACED]
-    OrderPlaced --> PaymentReady[Payment<br/>READY]
-    PaymentReady --> PaymentSuccess[Payment<br/>SUCCESS]
+flowchart TD
+    Cart["Cart"] --> OrderPlaced["Order<br/>PLACED"]
+    OrderPlaced --> PaymentReady["Payment<br/>READY"]
+    PaymentReady --> Settlement["Payment SUCCESS<br/>Settlement"]
 
-    PaymentSuccess --> OrderPaid[Order<br/>PAID]
-    PaymentSuccess --> StockDecrease[Book Stock<br/>Decrease]
-    PaymentSuccess --> OrderLedger[InventoryLedger<br/>ORDER -qty]
+    Settlement --> PaymentSuccess["Payment<br/>SUCCESS"]
+    Settlement --> OrderPaid["Order<br/>PAID"]
+    Settlement --> StockDecrease["Book Stock<br/>Decrease"]
+    Settlement --> OrderLedger["InventoryLedger<br/>ORDER -qty"]
 
-    OrderPaid --> RefundRequested[Refund<br/>REQUESTED]
-    RefundRequested --> RefundCompleted[Refund<br/>COMPLETED]
+    OrderPaid --> RefundRequested["Refund<br/>REQUESTED"]
+    RefundRequested --> RefundCompleted["Refund<br/>COMPLETED"]
 
-    RefundCompleted --> StockRestore[Book Stock<br/>Restore]
-    RefundCompleted --> VoidLedger[InventoryLedger<br/>VOID +qty]
-    RefundCompleted --> FullRefund{Full Refund?}
+    RefundCompleted --> StockRestore["Book Stock<br/>Restore"]
+    RefundCompleted --> VoidLedger["InventoryLedger<br/>VOID +qty"]
+    RefundCompleted --> FullRefund{"Full Refund?"}
 
-    FullRefund -->|Yes| PaymentCanceled[Payment<br/>CANCELED]
-    FullRefund -->|No| PaymentRemainSuccess[Payment<br/>SUCCESS 유지]
+    FullRefund -->|Yes| PaymentCanceled["Payment<br/>CANCELED"]
+    FullRefund -->|No| PaymentRemainSuccess["Payment<br/>SUCCESS retained"]
 ```
 
 ### OrderStatus
@@ -175,37 +182,37 @@ Refund amount = order_items.unit_price × refund quantity
 KakaoPay approve와 webhook은 같은 결제 성공 사실을 중복으로 전달할 수 있습니다.  
 두 진입점은 같은 settlement path로 합류하며, `transaction_id`를 기준으로 멱등 처리합니다.
 
+아래 다이어그램은 payment ready 이후 전체 UX가 아니라, KakaoPay 결과 이벤트가 backend settlement로 합류하는 구간을 나타냅니다.
+
 ```mermaid
 sequenceDiagram
     autonumber
 
+    participant KakaoPay
     participant API as Payment API
-    participant Settlement as Settlement Service
+    participant Settlement
     participant Payment
-    participant Book
     participant Order
-    participant Ledger as InventoryLedger
+    participant Inventory as Book / Ledger
 
+    KakaoPay-->>API: approve callback / webhook event
     API->>Settlement: settle(transaction_id, amount)
 
-    Settlement->>Payment: find by transaction_id with lock
-    Settlement->>Settlement: check idempotency / conflict
+    Settlement->>Payment: lock payment by transaction_id
+    Settlement->>Settlement: idempotency / conflict check
 
-    alt already SUCCESS with same transaction
-        Settlement-->>API: return settled result
+    alt already settled
+        Settlement-->>API: return current result
     else conflict
         Settlement-->>API: reject settlement
     else first settlement
-        Settlement->>Book: lock target Book rows
-        Settlement->>Book: validate stock
+        Settlement->>Inventory: lock target books
+        Settlement->>Inventory: validate stock
 
-        rect rgb(245, 245, 245)
-            Note over Settlement,Ledger: single transaction consistency boundary
-            Settlement->>Payment: mark SUCCESS
-            Settlement->>Order: mark PAID
-            Settlement->>Book: decrease stock
-            Settlement->>Ledger: record ORDER ledger
-        end
+        Note over Payment,Inventory: apply in one DB transaction
+        Settlement->>Payment: mark SUCCESS
+        Settlement->>Order: mark PAID
+        Settlement->>Inventory: decrease stock and record ORDER ledger
 
         Settlement-->>API: return settled result
     end
