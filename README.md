@@ -120,45 +120,32 @@ https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/backend.png
 
 ---
 
-## 4. Current Frontend Status
-
-프론트엔드 UI는 별도 담당자가 구현 중입니다.
-
-현재 dev demo 구조는 CloudFront HTTPS entrypoint 아래에서 EC2 nginx가 frontend runtime과 backend API를 경로 기준으로 분리할 수 있도록 준비되어 있습니다.
-
-```text
-CloudFront
-├─ /book-thumbnails/* → S3 static assets
-└─ default, /api/* → EC2 nginx
-    ├─ / → Next.js frontend runtime
-    └─ /api/* → Spring Boot API
-```
-
-현재 기준:
-
-- 이 repository에는 프론트엔드 애플리케이션 소스가 포함되지 않습니다.
-- 프론트엔드 UI는 EC2의 Next.js runtime에서 실행되는 구조로 조정했습니다.
-- frontend API base path는 `/api`를 기준으로 합니다.
-- frontend code에서 EC2 public DNS나 backend `8080` 주소를 직접 사용하지 않습니다.
-- S3는 frontend hosting이 아니라 `book-thumbnails/*` 정적 이미지 asset 제공 용도로 유지합니다.
-- 전체 frontend UI smoke는 프론트엔드 담당자 구현 완료 후 진행합니다.
-
----
-
-## 5. Core Transaction Flow
+## 4. Core Transaction Flow
 
 주문 생성 시점에는 `PLACED` 주문과 주문 상품 snapshot을 만들고, 실제 재고 차감은 결제 성공 settlement 시점에 처리합니다.
 
-```text
-Order.status = PLACED
-→ Payment.status = READY
-→ Payment.status = SUCCESS
-→ Order.status = PAID
-→ Book.stockQty decrease
-→ InventoryLedger ORDER (-qty)
-→ Refund.status = COMPLETED
-→ Book.stockQty restore
-→ InventoryLedger VOID (+qty)
+```mermaid
+flowchart LR
+    Cart["Cart<br/>장바구니"] --> OrderPlaced["Order.status = PLACED<br/>주문 생성"]
+    OrderPlaced --> PaymentReady["Payment.status = READY<br/>결제 준비"]
+    PaymentReady --> Settlement["Settlement<br/>결제 성공 처리"]
+
+    Settlement --> PaymentSuccess["Payment.status = SUCCESS<br/>결제 성공"]
+    Settlement --> OrderPaid["Order.status = PAID<br/>주문 결제 완료"]
+    Settlement --> StockDecrease["Book.stockQty 감소<br/>재고 차감"]
+    Settlement --> OrderLedger["InventoryLedger<br/>ORDER (-qty)"]
+
+    OrderPaid --> RefundRequested["Refund.status = REQUESTED<br/>환불 요청"]
+    RefundRequested --> RefundCompleted["Refund.status = COMPLETED<br/>환불 완료"]
+
+    RefundCompleted --> StockRestore["Book.stockQty 증가<br/>재고 복구"]
+    RefundCompleted --> VoidLedger["InventoryLedger<br/>VOID (+qty)"]
+    RefundCompleted --> FullRefund{"Full refund?<br/>전액 환불?"}
+
+    FullRefund -->|Yes| PaymentCanceled["Payment.status = CANCELED<br/>전액 환불"]
+    FullRefund -->|No| PaymentRetained["Payment.status = SUCCESS<br/>부분 환불 후 유지"]
+
+    OrderPaid -. "환불 이후에도 유지" .-> OrderPaid
 ```
 
 ### OrderStatus
@@ -176,9 +163,9 @@ PLACED → CANCELED
 
 ---
 
-## 6. Key Implementation Points
+## 5. Key Implementation Points
 
-### 6.1 Server-owned Amount
+### 5.1 Server-owned Amount
 
 클라이언트가 주문 / 결제 / 환불 금액을 결정하지 않도록 처리했습니다.
 
@@ -193,17 +180,44 @@ Refund amount = order_items.unit_price × refund quantity
 
 ---
 
-### 6.2 Settlement Idempotency
+### 5.2 Settlement Idempotency
 
 KakaoPay approve callback과 webhook은 같은 결제 성공 사실을 중복으로 전달할 수 있습니다.
 
 이를 별도 정책으로 분리하지 않고 같은 settlement path로 합류시켰으며, `transaction_id`를 기준으로 멱등 처리했습니다.
 
-```text
-approve callback / webhook
-→ transaction_id 기준 Payment 조회 및 lock
-→ 이미 SUCCESS면 현재 settled result 반환
-→ READY 상태면 최초 settlement 수행
+아래 다이어그램은 payment ready 이후 전체 UX가 아니라, KakaoPay 결과 이벤트가 backend settlement로 합류하는 구간을 나타냅니다.
+
+```mermaid
+sequenceDiagram
+    autonumber
+
+    participant KakaoPay
+    participant API as Payment API
+    participant Settlement
+    participant Payment
+    participant Order
+    participant Inventory as Book / Ledger
+
+    KakaoPay-->>API: approve callback / webhook event
+    API->>Settlement: settle(transaction_id, amount)
+
+    Settlement->>Payment: lock payment by transaction_id
+    Settlement->>Settlement: check idempotency / conflict
+
+    Note over Settlement,Payment: already settled → return current result
+    Note over Settlement,Payment: conflict → reject settlement
+
+    Settlement->>Inventory: lock target books
+    Settlement->>Inventory: validate stock
+
+    Note over Payment,Inventory: first settlement applies in one DB transaction
+    Settlement->>Payment: Payment.status = SUCCESS
+    Settlement->>Order: Order.status = PAID
+    Settlement->>Inventory: Book.stockQty decrease
+    Settlement->>Inventory: InventoryLedger(ORDER, -qty)
+
+    Settlement-->>API: return settled result
 ```
 
 동일 거래의 중복 성공 이벤트는 기존 처리 결과를 반환하고, 상태 변경 / 재고 차감 / 원장 기록을 다시 수행하지 않습니다.
@@ -212,7 +226,7 @@ approve callback / webhook
 
 ---
 
-### 6.3 Transaction Consistency
+### 5.3 Transaction Consistency
 
 결제 성공 settlement는 다음 변경을 하나의 트랜잭션 안에서 처리합니다.
 
@@ -238,23 +252,23 @@ InventoryLedger(reason = VOID, quantity = +qty)
 
 ---
 
-### 6.4 Stock Concurrency
+### 5.4 Stock Concurrency
 
-결제 settlement에서는 두 가지 동시성 경계를 분리했습니다.
+결제 settlement에서는 Payment row와 Book row에 각각 pessimistic lock을 적용하되, 두 lock의 책임을 분리했습니다.
 
 | Lock | Responsibility |
 |---|---|
-| Payment row lock | 동일 Payment 중복 settlement 방지 |
-| Book row lock | 동일 Book 재고 차감 경쟁 방지 |
+| Payment row pessimistic lock | 동일 Payment 중복 settlement 방지 |
+| Book row pessimistic lock | 동일 Book 재고 검증 / 차감 보호 |
 
 Payment row lock은 approve callback / webhook 중복 처리를 직렬화하기 위한 경계입니다.  
-동일 도서 재고 차감 경쟁은 차감 대상 Book row에 pessimistic lock을 적용해 처리했습니다.
+Book row lock은 서로 다른 Payment가 같은 Book 재고를 동시에 차감할 때 초과 차감이 발생하지 않도록, 재고 검증과 차감을 보호하기 위한 경계입니다.
 
 재고 검증과 차감은 locked Book 기준으로 수행합니다.
 
 ---
 
-### 6.5 Refund Validation
+### 5.5 Refund Validation
 
 환불 요청 시 서버는 다음을 검증합니다.
 
@@ -275,7 +289,7 @@ refund_items.amount = order_items.unit_price × refund quantity
 
 ---
 
-### 6.6 Query / Index Audit
+### 5.6 Query / Index Audit
 
 대표 조회 API를 대상으로 실행계획과 반복 측정을 확인하고, 조회 조건에 맞는 복합 인덱스를 Flyway migration으로 반영했습니다.
 
@@ -285,19 +299,22 @@ refund_items.amount = order_items.unit_price × refund quantity
 - Catalog price descending
 - My order list
 
-아래 수치는 운영 환경 성능 지표가 아니라, local Docker Compose / MySQL 8.4 / synthetic data 기준의 반복 측정 결과입니다.
+아래 측정은 production traffic이나 운영 DB 기준이 아니라, local Docker Compose / MySQL 8.4 / synthetic performance data 기준입니다.
 
-측정 환경:
+측정 데이터:
 
-```text
-local Docker Compose
-MySQL 8.4
-synthetic data
-page 0
-size 50
-warmup 3
-runs 30
-```
+- Performance books: `20,000`
+- Performance users: `100`
+- Performance orders: `5,000`
+- Measured user orders: `50`
+
+측정 방식:
+
+- 대표 조회 API를 `curl`로 반복 호출
+- warmup `3`회 후 측정 `30`회 수행
+- `curl`의 `time_total` 기준으로 응답 시간 수집
+- MySQL `EXPLAIN`으로 실행계획과 filesort 여부 확인
+- 인덱스 적용 전후의 응답 시간과 실행계획 비교
 
 추가한 migration:
 
@@ -325,7 +342,7 @@ idx_orders_user_created_id
 
 ---
 
-### 6.7 Persistence Boundary
+### 5.7 Persistence Boundary
 
 JPA OSIV를 비활성화하고, Controller 계층에서 지연 로딩에 의존하지 않도록 Service 트랜잭션 안에서 필요한 조회와 DTO 조립을 마무리했습니다.
 
@@ -337,7 +354,7 @@ spring:
 
 ---
 
-## 7. Test & CI
+## 6. Test & CI
 
 주문, 결제, 환불, 인증 등 주요 API와 settlement / concurrency 흐름에 대해 JUnit5, MockMvc, Testcontainers 기반 테스트를 작성했습니다.
 
@@ -349,6 +366,21 @@ spring:
 - Testcontainers
 - MySQL Testcontainer
 
+테스트 현황:
+
+- Test files: `19`
+- Test cases: `107`
+- CI command: `./gradlew clean build --no-daemon --stacktrace`
+
+주요 검증 범위:
+
+- Auth / email verification
+- Profile / Address / Cart API
+- Catalog / Order API
+- Payment ready / approve / callback / webhook
+- Refund request / processing
+- Payment settlement concurrency
+
 CI는 GitHub Actions로 구성했습니다.
 
 ```text
@@ -359,23 +391,19 @@ workflow_dispatch
 
 CI job은 Java 17 환경에서 Gradle build/test를 실행합니다.
 
-```bash
-./gradlew clean build --no-daemon --stacktrace
-```
-
 CI 실패 시 원인 확인을 위해 Gradle test report artifact를 업로드합니다.
 
 ---
 
-## 8. Local Run
+## 7. Local Run
 
-### 8.1 Requirements
+### 7.1 Requirements
 
 - Java 17
 - Docker
 - Docker Compose
 
-### 8.2 Runtime Modes
+### 7.2 Runtime Modes
 
 | Mode | App 위치 | DB 위치 | Spring profile | Env file | 사용 목적 |
 |---|---|---|---|---|---|
@@ -386,7 +414,7 @@ CI 실패 시 원인 확인을 위해 Gradle test report artifact를 업로드�
 
 ---
 
-### 8.3 IntelliJ Local Direct Run
+### 7.3 IntelliJ Local Direct Run
 
 app은 IntelliJ에서 실행하고, MySQL만 Docker Compose로 실행합니다.
 
@@ -411,7 +439,7 @@ http://localhost:8080/api/catalog/books?page=0&size=10&sort=newest
 
 ---
 
-### 8.4 Docker Compose Full Run
+### 7.4 Docker Compose Full Run
 
 app과 MySQL을 모두 Docker Compose로 실행합니다.
 
@@ -443,7 +471,7 @@ http://localhost:8081/actuator/metrics
 
 ---
 
-## 9. API Docs
+## 8. API Docs
 
 Swagger UI와 OpenAPI JSON을 제공합니다.
 
@@ -451,6 +479,9 @@ Swagger UI와 OpenAPI JSON을 제공합니다.
 Swagger UI: /swagger-ui/index.html
 OpenAPI JSON: /v3/api-docs
 ```
+
+`/v3/api-docs`는 Swagger UI가 사용하는 OpenAPI JSON 명세입니다.  
+Endpoint, method, request/response schema, parameter 정보를 기계적으로 확인할 수 있습니다.
 
 local example:
 
@@ -464,7 +495,7 @@ Swagger / OpenAPI는 local backend runtime 기준으로 확인합니다.
 
 ---
 
-## 10. Dev Demo Status
+## 9. Dev Demo Status
 
 CloudFront 기준 dev demo entrypoint는 다음 구조로 구성했습니다.
 
@@ -500,7 +531,7 @@ https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/backend.png
 
 ---
 
-## 11. Static Thumbnail Assets
+## 10. Static Thumbnail Assets
 
 Catalog / Cart 응답의 `thumbnailUrl`은 CloudFront 정적 asset URL을 가리킵니다.
 
@@ -509,6 +540,10 @@ https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/backend.png
 https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/database.png
 https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/cloud.png
 ```
+
+Catalog demo data는 `src/main/resources/bootstrap/catalog-books.csv`를 source of truth로 두고, 360권의 demo catalog data를 bootstrap importer로 dev DB에 반영했습니다. 현재 catalog thumbnail URL도 해당 CSV에서 CloudFront `/book-thumbnails/*.png` 경로를 기준으로 관리합니다.
+
+Bootstrap importer는 public/admin upload API가 아니라 dev demo data 재현을 위한 내부 실행 경로입니다.
 
 현재 thumbnail은 실제 도서별 고유 표지가 아니라 category 기반 placeholder asset입니다.
 
@@ -537,7 +572,7 @@ https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/cloud.png
 
 ---
 
-## 12. Repository Scope
+## 11. Repository Scope
 
 이 repository는 Moonseo Bookstore의 백엔드 API 구현과 백엔드 기준 dev demo 구성을 다룹니다.
 
@@ -579,16 +614,15 @@ https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/cloud.png
 
 ---
 
-## 13. Related Links
+## 12. Related Links
 
-- Docs repository: https://github.com/seohc0503/moonseo-bookstore-docs
-- Development log: https://velog.io/@seohc0503/series
+- Development log: https://velog.io/@seohc0503/series/Moonseo-Bookstore
 
 블로그는 설계 기준, 구현 과정, 학습 내용, 주요 검증 결과를 단계별로 기록한 개발 로그입니다.
 
 ---
 
-## 14. Project Summary
+## 13. Project Summary
 
 Moonseo Bookstore Backend는 기능 수를 넓히는 것보다, 제한된 커머스 범위 안에서 아래 흐름을 끝까지 연결하는 데 집중했습니다.
 
