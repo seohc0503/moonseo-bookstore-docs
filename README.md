@@ -500,11 +500,13 @@ Swagger / OpenAPI는 local backend runtime 기준으로 확인합니다.
 CloudFront 기준 dev demo entrypoint는 다음 구조로 구성했습니다.
 
 ```text
+Browser
+  ↓ HTTPS
 CloudFront
-├─ /book-thumbnails/* → S3 static assets
-└─ default, /api/* → EC2 nginx
-    ├─ / → Next.js frontend runtime
-    └─ /api/* → Spring Boot API
+  ├─ /book-thumbnails/* → S3 static assets
+  └─ default, /api/*    → EC2 nginx :80
+                          ├─ /      → Next.js frontend runtime :3000
+                          └─ /api/* → Spring Boot API :8080
 
 Spring Boot API
 └─ RDS MySQL
