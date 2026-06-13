@@ -131,7 +131,7 @@ flowchart LR
     PaymentReady --> Settlement["Settlement<br/>결제 성공 처리"]
 
     Settlement --> PaymentSuccess["Payment.status = SUCCESS<br/>결제 성공"]
-    Settlement --> OrderPaid["Order.status = PAID<br/>주문 결제 완료"]
+    Settlement --> OrderPaid["Order.status = PAID<br/>주문 결제 완료<br/>(환불 이후에도 유지)"]
     Settlement --> StockDecrease["Book.stockQty 감소<br/>재고 차감"]
     Settlement --> OrderLedger["InventoryLedger<br/>ORDER (-qty)"]
 
@@ -144,8 +144,6 @@ flowchart LR
 
     FullRefund -->|Yes| PaymentCanceled["Payment.status = CANCELED<br/>전액 환불"]
     FullRefund -->|No| PaymentRetained["Payment.status = SUCCESS<br/>부분 환불 후 유지"]
-
-    OrderPaid -. "환불 이후에도 유지" .-> OrderPaid
 ```
 
 ### OrderStatus
