@@ -2,15 +2,15 @@
 
 > Logical Schema Current
 
-이 문서는 Moonseo Bookstore Backend의 현재 공개 구현 범위에서 설명할 수 있는 주요 DB schema와 관계를 정리한다.
+이 문서는 Moonseo Bookstore Backend의 현재 공개 구현 범위에 포함되는 주요 DB schema와 관계를 정리한다.
 
-전체 물리 table과 column을 그대로 나열하기보다, 주문-결제-환불-재고 흐름을 이해하는 데 필요한 table, column, relation, code 값을 중심으로 정리한다. 현재 구현 설명에 포함하지 않는 물리 schema 잔존 요소와 확장 보류 항목은 [확장 보류 범위](./reserved-scope.md)에서 따로 다룬다.
+물리 table과 column 전체를 그대로 나열하기보다, 주문-결제-환불-재고 흐름을 이해하는 데 필요한 table, column, relation, code 값을 중심으로 정리한다. 현재 구현 범위에서 제외한 물리 schema 잔존 요소와 확장 보류 항목은 [확장 보류 범위](./reserved-scope.md)에서 따로 다룬다.
 
 ---
 
 ## 1. 문서 범위
 
-현재 논리 스키마 설명 대상은 다음이다.
+현재 논리 스키마는 다음 범위를 대상으로 한다.
 
 - 이메일 인증
 - 회원 / 소셜 로그인 / RefreshToken
@@ -21,7 +21,7 @@
 - 재고 원장
 - 대표 조회 인덱스
 
-배송, 리뷰, 위시리스트, 고객센터, 파일 관리, 관리자 운영 로그, 통계 view는 현재 구현 설명에서 분리한다.
+배송, 리뷰, 위시리스트, 고객센터, 파일 관리, 관리자 운영 로그, 통계 view는 현재 구현 범위에서 분리한다.
 
 ---
 
@@ -38,7 +38,7 @@
 
 `payment_methods`에는 확장 대비 seed 값이 일부 존재하지만, 현재 결제 흐름은 `KAKAOPAY` 기준으로 설명한다.
 
-### 2.2 Application-managed enum
+### 2.2 애플리케이션 관리 enum
 
 | Enum | Code |
 |---|---|
@@ -193,9 +193,9 @@ Book [books]
 └─ updated_at
 ```
 
-`ON_SALE` 도서만 주문 생성 대상이 된다. `OUT_OF_STOCK` 도서는 public 조회에는 노출될 수 있지만 주문 생성은 허용하지 않는다. `HIDDEN` 도서는 public 목록 / 상세 / 검색에서 제외한다.
+`ON_SALE` 도서만 주문 생성 대상이 된다. `OUT_OF_STOCK` 도서는 공개 조회에는 노출될 수 있지만 주문 생성은 허용하지 않는다. `HIDDEN` 도서는 공개 목록 / 상세 / 검색에서 제외한다.
 
-`thumbnail_url`은 현재 CloudFront 정적 asset 경로를 가리키며, 도서별 고유 표지 관리 기능을 의미하지 않는다.
+`thumbnail_url`은 현재 CloudFront 정적 asset 경로를 가리키는 값이며, 도서별 고유 표지 업로드 / 관리 기능은 현재 범위에 포함하지 않는다.
 
 ### 4.4 장바구니
 
@@ -425,13 +425,13 @@ idx_orders_user_created_id
 | `idx_books_sale_price_desc_id_desc` | 카탈로그 가격 내림차순 정렬 |
 | `idx_orders_user_created_id` | 사용자 주문 목록 조회 |
 
-이 인덱스는 대표 조회 3개를 대상으로 한 schema 변경이다. 전체 검색 기능이나 별도 검색 엔진 도입을 의미하지 않는다.
+이 인덱스는 대표 조회 3개를 대상으로 한 schema 변경이며, 전체 검색 기능 개선이나 별도 검색 엔진 도입은 현재 범위에 포함하지 않는다.
 
 ---
 
-## 7. 현재 구현 설명에서 분리한 항목
+## 7. 현재 구현 범위에서 분리한 항목
 
-다음 항목은 물리 schema 또는 초기 설계 흔적이 있더라도 현재 공개 구현 설명에서는 제외하고, [확장 보류 범위](./reserved-scope.md)에 분리한다.
+다음 항목은 물리 schema 또는 초기 설계 흔적이 있더라도 현재 공개 구현 범위에서는 제외하고, [확장 보류 범위](./reserved-scope.md)에 분리한다.
 
 - 배송 관련 table / code
 - 위시리스트 / 리뷰 관련 table
