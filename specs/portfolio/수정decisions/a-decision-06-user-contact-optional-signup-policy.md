@@ -1,5 +1,5 @@
-# users.phone 선택값 전환
-> Optional users.phone Policy
+# 사용자 연락처 선택값 전환과 회원 생성 기준
+> Optional User Contact and Signup Policy
 
 `users.phone`은 가입 필수값이 아니라 프로필 연락처로 다룬다. 일반 회원가입과 Google OAuth2 회원 생성 모두 `phone` 없이 사용자 row를 만들 수 있도록 schema와 입력 정책을 맞춘다.
 
