@@ -22,7 +22,20 @@
 
 ---
 
-## 2. 공개 Design Decisions 목록
+## 2. 먼저 볼 핵심 Design Decisions
+
+처음 확인할 때는 아래 4개 문서를 먼저 보는 것을 권장합니다. 주문-결제-환불-재고 정합성, 외부 결제 callback 경계, 미결제 주문 재시도 정책, 대표 조회 인덱스 개선 흐름을 빠르게 파악할 수 있습니다.
+
+| 문서 | 먼저 볼 이유 |
+|---|---|
+| [결제 정산 락 경계와 재고 동시성 전략](./decision-10-settlement-lock-boundary-and-stock-concurrency-strategy.md) | 동일 Payment 중복 settlement와 동일 Book 재고 차감 경쟁의 lock 책임 분리를 설명합니다. |
+| [KakaoPay Callback / Local Payment Flow 경계 전략](./decision-09-kakaopay-callback-and-local-payment-flow-boundary.md) | 사용자 approve API, KakaoPay callback, webhook, local flow가 공통 settlement로 합류하는 경계를 설명합니다. |
+| [미결제 주문 재시도 및 Cart 복구 제외 정책](./decision-08-unpaid-order-retry-and-cart-restore-exclusion-policy.md) | 주문 생성 이후 cart가 아니라 `PLACED` 주문을 기준으로 결제 재시도와 주문 취소를 처리하는 기준을 설명합니다. |
+| [대표 조회 쿼리 인덱스 전략](./decision-11-representative-query-index-strategy.md) | 대표 조회 3개에 대해 Query / Index Audit를 수행하고 복합 인덱스를 반영한 기준을 설명합니다. |
+
+---
+
+## 3. 공개 Design Decisions 전체 목록
 
 | 번호 | 문서 | 역할 |
 |---:|---|---|
@@ -40,7 +53,7 @@
 
 ---
 
-## 3. 공개 문서에서 분리한 결정
+## 4. 공개 문서에서 분리한 결정
 
 일부 초기 결정은 독립 문서로 노출하지 않습니다. 현재 구현 설명에 필요한 내용만 다른 공개 문서에 흡수했습니다.
 
@@ -51,7 +64,7 @@
 
 ---
 
-## 4. 문서 범위
+## 5. 문서 범위
 
 이 디렉터리는 공개용으로 선별한 11개 결정만 안내합니다.
 
