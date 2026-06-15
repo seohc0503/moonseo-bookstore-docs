@@ -31,7 +31,7 @@
 | 03 | [JPA OSIV OFF 및 조회 최적화 기준](./decision-03-osiv-off-query-optimization.md) | OSIV OFF와 Service transaction 내부 조회 준비 기준을 설명합니다. |
 | 04 | [이메일 인증코드 발급과 전달 책임 분리](./decision-04-email-verification-delivery-separation.md) | 인증코드 발급 / 저장 / 검증과 전달 채널의 책임 경계를 설명합니다. |
 | 05 | [로그인 실패 응답 은닉 전략](./decision-05-login-failure-concealment.md) | 일반 로그인 실패 시 계정 존재 여부를 응답으로 드러내지 않는 기준을 설명합니다. |
-| 06 | [users.phone 선택값 전환](./decision-06-user-contact-optional-signup-policy.md) | 일반 가입과 소셜 가입에서 `users.phone`을 선택값으로 다루는 기준을 설명합니다. |
+| 06 | [사용자 연락처 선택값 전환과 회원 생성 기준](./decision-06-user-contact-optional-signup-policy.md) | 일반 가입과 소셜 가입에서 `users.phone`을 선택값으로 다루는 기준을 설명합니다. |
 | 07 | [기본 배송지 전환 정책](./decision-07-default-shipping-address-switch-policy.md) | 사용자별 기본 배송지를 정상 API 흐름에서 1개로 유지하는 주소 정책을 설명합니다. |
 | 08 | [미결제 주문 재시도 및 Cart 복구 제외 정책](./decision-08-unpaid-order-retry-and-cart-restore-exclusion-policy.md) | 주문 생성 후 cart item을 자동 복구하지 않고 `PLACED` 주문 기준으로 결제 재시도를 처리하는 기준을 설명합니다. |
 | 09 | [KakaoPay Callback / Local Payment Flow 경계 전략](./decision-09-kakaopay-callback-and-local-payment-flow-boundary.md) | 사용자 approve API, KakaoPay callback, webhook, local flow의 책임 경계를 설명합니다. |
