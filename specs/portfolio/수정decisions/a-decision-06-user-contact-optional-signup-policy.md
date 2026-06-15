@@ -92,4 +92,3 @@ Google OAuth2 callback에서 안정적으로 확보할 수 있는 값은 provide
 - [요구사항 요약](../requirements.md)
 - [현재 논리 스키마](../logical-schema-current.md)
 - [확장 보류 범위](../reserved-scope.md)
-- [상태 코드와 오류 응답 기준](../status-code-spec.md)
