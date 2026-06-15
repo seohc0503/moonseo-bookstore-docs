@@ -2,9 +2,9 @@
 
 > Reserved Scope
 
-이 문서는 Moonseo Bookstore Backend의 현재 공개 구현 설명에서 분리한 schema와 기능 후보를 정리한다.
+이 문서는 Moonseo Bookstore Backend의 현재 공개 구현 범위에서 분리한 schema와 기능 후보를 정리한다.
 
-여기 적힌 항목은 현재 구현 완료 범위로 주장하지 않는다. 일부는 초기 migration에 물리 table, column, seed, comment 형태로 남아 있지만, 현재 공개 문서에서는 [현재 논리 스키마](./logical-schema-current.md)와 구분해 읽어야 한다.
+여기 적힌 항목은 현재 구현 완료 범위에 포함하지 않는다. 일부는 초기 migration에 물리 table, column, seed, comment 형태로 남아 있지만, 현재 공개 문서에서는 [현재 논리 스키마](./logical-schema-current.md)와 구분해 읽어야 한다.
 
 ---
 
@@ -14,21 +14,21 @@
 
 이 문서는 다음 항목을 짧게 분리해 둔다.
 
-- 현재 구현 설명에서 제외한 schema
+- 현재 구현 범위에서 제외한 schema
 - 향후 확장 가능성으로만 남긴 schema
 - 초기 설계에서 고려했지만 현재 API / Service 흐름에 연결하지 않은 항목
-- 물리 schema에 남아 있어도 구현 완료처럼 설명하면 안 되는 항목
+- 물리 schema에 남아 있어도 구현 완료 항목으로 오해할 수 있는 요소
 
 ---
 
-## 2. 현재 구현 설명에서 분리한 table / view
+## 2. 현재 구현 범위에서 분리한 table / view
 
 ### 2.1 배송
 
 | 항목 | 분리 이유 |
 |---|---|
 | `shipment_status` | 배송 상태 lookup table이지만 현재 주문-결제-환불 흐름의 API / Service 설명 대상이 아니다. |
-| `shipments` | 배송 도메인 table이지만 현재 공개 구현 설명에서는 배송 처리 흐름을 다루지 않는다. |
+| `shipments` | 배송 도메인 table이지만 현재 공개 구현 범위에서는 배송 처리 흐름을 다루지 않는다. |
 
 현재 주문 상태는 `PLACED`, `PAID`, `CANCELED`를 사용하고, 결제 이후 취소 / 무효화 / 환불은 `RefundStatus`와 `PaymentStatus`로 표현한다. 배송 상태를 주문 상태 전이에 섞어 설명하지 않는다.
 
@@ -36,27 +36,27 @@
 
 | 항목 | 분리 이유 |
 |---|---|
-| `wishlists` | 현재 카탈로그 / 장바구니 / 주문 흐름에 연결된 구현 설명 대상이 아니다. |
-| `reviews` | 현재 public catalog 조회와 주문-결제-환불 흐름의 구현 주장에 포함하지 않는다. |
+| `wishlists` | 현재 카탈로그 / 장바구니 / 주문 흐름의 구현 범위에 포함하지 않는다. |
+| `reviews` | 현재 public catalog 조회와 주문-결제-환불 흐름의 구현 범위에 포함하지 않는다. |
 
-현재 README 기준 핵심은 도서 조회, 장바구니, 주문, 결제, 환불, 재고 원장이다. 위시리스트와 리뷰는 현재 구현 설명에서 제외한다.
+현재 README 기준 핵심은 도서 조회, 장바구니, 주문, 결제, 환불, 재고 원장이다. 위시리스트와 리뷰는 현재 구현 범위에서 제외한다.
 
 ### 2.3 공지 / FAQ / 문의
 
 | 항목 | 분리 이유 |
 |---|---|
-| `notices` | 현재 공개 API 흐름의 핵심 구현 설명 대상이 아니다. |
-| `faqs` | 현재 공개 API 흐름의 핵심 구현 설명 대상이 아니다. |
+| `notices` | 현재 공개 API 흐름의 핵심 구현 범위에 포함하지 않는다. |
+| `faqs` | 현재 공개 API 흐름의 핵심 구현 범위에 포함하지 않는다. |
 | `inquiry_status` | 문의 상태 lookup이지만 현재 고객센터 처리 흐름을 설명하지 않는다. |
-| `inquiries` | 현재 고객센터 요청 / 답변 흐름을 구현 범위로 주장하지 않는다. |
-| `inquiry_answers` | 관리자 답변 흐름을 현재 구현 설명에 포함하지 않는다. |
+| `inquiries` | 현재 고객센터 요청 / 답변 흐름을 구현 범위에 포함하지 않는다. |
+| `inquiry_answers` | 관리자 답변 흐름을 현재 구현 범위에 포함하지 않는다. |
 
 ### 2.4 파일 / 관리자 운영 로그
 
 | 항목 | 분리 이유 |
 |---|---|
 | `files` | 현재 thumbnail은 정적 asset 경로를 사용하며, 파일 업로드 / 관리 API를 구현 범위로 설명하지 않는다. |
-| `admin_logs` | 관리자 운영 로그 흐름을 현재 구현 설명에 포함하지 않는다. |
+| `admin_logs` | 관리자 운영 로그 흐름을 현재 구현 범위에 포함하지 않는다. |
 
 `thumbnail_url`은 Catalog / Cart 응답에서 정적 이미지 asset URL을 전달하기 위한 값이다. 파일 업로드, 이미지 리사이징, 이미지 관리 API를 의미하지 않는다.
 
@@ -64,13 +64,13 @@
 
 | 항목 | 분리 이유 |
 |---|---|
-| `sales_stats` | 결제 / 환불 결과를 기반으로 한 통계 view지만, 현재 공개 문서의 핵심 구현 설명에는 포함하지 않는다. |
+| `sales_stats` | 결제 / 환불 결과를 기반으로 한 통계 view지만, 현재 공개 문서의 핵심 구현 범위에는 포함하지 않는다. |
 
-현재 성능 관련 설명은 대표 조회 API 3개에 대한 Query / Index Audit로 제한한다. 통계 view를 별도 분석 기능으로 주장하지 않는다.
+현재 성능 관련 설명은 대표 조회 API 3개에 대한 Query / Index Audit로 제한한다. 통계 view를 별도 분석 기능으로 다루지 않는다.
 
 ---
 
-## 3. 현재 구현 설명에서 분리한 column / seed / code 값
+## 3. 현재 구현 범위에서 분리한 column / seed / code 값
 
 ### 3.1 `categories.parent_id`
 
@@ -82,7 +82,7 @@
 
 `books.subtitle`는 도서 부제 column으로 초기 schema에 존재한다.
 
-현재 `Book` Entity와 공개 catalog 응답 설명은 `title`, `author`, `publisher`, `published_at`, `price`, `sale_price`, `stock_qty`, `thumbnail_url` 중심이다. `subtitle`은 현재 구현 설명에서 분리한다.
+현재 `Book` Entity와 공개 catalog 응답 설명은 `title`, `author`, `publisher`, `published_at`, `price`, `sale_price`, `stock_qty`, `thumbnail_url` 중심이다. `subtitle`은 현재 구현 범위에서 분리한다.
 
 ### 3.3 `books.ext_source`, `books.ext_payload`
 
@@ -110,20 +110,20 @@
 
 ### 3.6 배송 관련 code 값
 
-다음 값은 배송 도메인과 함께 현재 구현 설명에서 분리한다.
+다음 값은 배송 도메인과 함께 현재 구현 범위에서 분리한다.
 
 - `shipment_status.code`: `READY`, `SHIPPED`, `DELIVERED`, `RETURNED`
 - `shipments.carrier`: `CJ`, `LOGEN`, `POST`, `HANJIN`
 
 ### 3.7 문의 관련 code 값
 
-다음 값은 문의 도메인과 함께 현재 구현 설명에서 분리한다.
+다음 값은 문의 도메인과 함께 현재 구현 범위에서 분리한다.
 
 - `inquiry_status.code`: `PENDING`, `ANSWERED`
 
 ### 3.8 파일 owner type 값
 
-다음 값은 파일 관리 도메인과 함께 현재 구현 설명에서 분리한다.
+다음 값은 파일 관리 도메인과 함께 현재 구현 범위에서 분리한다.
 
 - `files.owner_type`: `NOTICE`, `INQUIRY`, `REVIEW`
 
@@ -153,7 +153,7 @@
 - 여러 결제수단 처리 완료
 - 통계 분석 기능 완료
 
-현재 공개 구현 설명은 `logical-schema-current.md`의 schema와 README의 핵심 거래 흐름을 기준으로 읽는다.
+현재 공개 구현 범위는 `logical-schema-current.md`의 schema와 README의 핵심 거래 흐름을 기준으로 읽는다.
 
 ---
 
@@ -161,9 +161,9 @@
 
 | 문서 | 역할 |
 |---|---|
-| `logical-schema-current.md` | 현재 구현 설명에 포함할 주요 table, column, relation, code 값 정리 |
-| `reserved-scope.md` | 현재 구현 설명에서 분리한 schema / seed / 확장 후보 정리 |
+| `logical-schema-current.md` | 현재 구현 범위에 포함할 주요 table, column, relation, code 값 정리 |
+| `reserved-scope.md` | 현재 구현 범위에서 분리한 schema / seed / 확장 후보 정리 |
 | `domain-policy-state-rules.md` | 상태 전이와 접근 경계 규칙 정리 |
 | `transaction-consistency-strategy.md` | settlement, 환불 완료, 재고 원장 처리의 트랜잭션 경계 정리 |
 
-`logical-schema-current.md`에서 구현 완료처럼 보일 위험이 있는 항목은 이 문서로 분리한다. 반대로 이 문서의 항목을 README나 이력서의 구현 주장으로 사용하지 않는다.
+`logical-schema-current.md`에서 구현 완료처럼 보일 위험이 있는 항목은 이 문서로 분리한다. 반대로 이 문서의 항목을 공개 구현 범위의 근거로 사용하지 않는다.
