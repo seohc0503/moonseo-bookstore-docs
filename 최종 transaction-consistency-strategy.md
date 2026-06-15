@@ -305,9 +305,11 @@ Refund.processed_at 기록
 
 아래 테스트는 이 문서의 핵심 정합성 규칙을 확인하는 주요 포인터다.
 
+Base path: `src/test/java/com/moonseo`
+
 | Test file | 검증 범위 |
 |---|---|
-| `src/test/java/com/moonseo/api/payment/PaymentWebhookControllerTest.java` | webhook public 접근, settlement 성공 시 Payment / Order / stock / ORDER ledger 반영, 중복 webhook 멱등 처리, approve와 webhook 교차 중복 처리, amount mismatch 차단 |
-| `src/test/java/com/moonseo/application/payment/PaymentSettlementConcurrencyTest.java` | 서로 다른 Payment가 같은 Book 재고를 동시에 차감할 때 초기 재고를 초과해 성공하지 않는지 검증 |
-| `src/test/java/com/moonseo/api/refund/UserRefundControllerTest.java` | 환불 요청 생성, 서버 기준 환불 금액 계산, 누적 환불 수량 / 금액 검증, Payment 상태와 본인 결제 검증 |
-| `src/test/java/com/moonseo/api/refund/UserRefundProcessingServiceTest.java` | 부분 환불 완료, 전액 환불 완료, 완료 재호출 멱등성, 환불 실패 시 side effect 차단 |
+| `api/payment/PaymentWebhookControllerTest.java` | webhook public 접근, settlement 성공 시 Payment / Order / stock / ORDER ledger 반영, 중복 webhook 멱등 처리, approve와 webhook 교차 중복 처리, amount mismatch 차단 |
+| `application/payment/PaymentSettlementConcurrencyTest.java` | 서로 다른 Payment가 같은 Book 재고를 동시에 차감할 때 초기 재고를 초과해 성공하지 않는지 검증 |
+| `api/refund/UserRefundControllerTest.java` | 환불 요청 생성, 서버 기준 환불 금액 계산, 누적 환불 수량 / 금액 검증, Payment 상태와 본인 결제 검증 |
+| `api/refund/UserRefundProcessingServiceTest.java` | 부분 환불 완료, 전액 환불 완료, 완료 재호출 멱등성, 환불 실패 시 side effect 차단 |
