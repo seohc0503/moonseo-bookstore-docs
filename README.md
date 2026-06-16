@@ -16,7 +16,7 @@ Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 Java / Sprin
 
 핵심 구현 요약:
 
-- KakaoPay approve callback / webhook 중복 성공 이벤트를 `transactionId` 검증과 공통 settlement path로 멱등 처리
+- KakaoPay approve callback / webhook 중복 성공 이벤트를 공통 settlement 로직에서 `transactionId` 검증과 Payment lock·상태 확인으로 멱등 처리
 - 결제 성공 시 `Payment SUCCESS`, `Order PAID`, 재고 차감, `InventoryLedger ORDER` 기록을 단일 트랜잭션으로 처리
 - 동일 Payment 중복 settlement와 동일 Book 재고 차감 경쟁의 lock 책임 분리
 - 부분/전액 환불에서 누적 환불 수량·금액을 검증하고, 환불 완료 시 `VOID` 원장과 재고 복구 처리
@@ -41,7 +41,7 @@ Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 Java / Sprin
 |---|---|
 | Order / Payment | cart 기반 주문 생성, KakaoPay ready / approve / callback / webhook |
 | Consistency | 결제 성공 시 Payment / Order / Stock / InventoryLedger 단일 트랜잭션 처리 |
-| Idempotency | approve callback / webhook 중복 성공 이벤트의 `transactionId` 검증과 공통 settlement 기반 멱등 처리 |
+| Idempotency | approve callback / webhook 중복 성공 이벤트를 공통 settlement 로직에서 `transactionId` 검증과 Payment lock·상태 확인으로 멱등 처리 |
 | Concurrency | Payment 중복 settlement와 Book 재고 차감 경쟁의 lock 책임 분리 |
 | Refund | 부분 / 전액 환불 누적 수량·금액 검증, VOID 원장 기록과 재고 복구 |
 | Query / Index | 대표 조회 API 실행계획 확인과 복합 인덱스 반영 |
@@ -182,7 +182,7 @@ Refund amount = order_items.unit_price × refund quantity
 
 KakaoPay approve callback과 webhook은 같은 결제 성공 사실을 중복으로 전달할 수 있습니다.
 
-이를 별도 정책으로 분리하지 않고 같은 settlement path로 합류시켰으며, KakaoPay 응답/payload의 `transactionId`와 결제 금액을 검증한 뒤 locked Payment 상태를 기준으로 멱등 처리했습니다.
+이를 별도 정책으로 분리하지 않고 공통 settlement 로직으로 합류시키고, KakaoPay 응답/payload의 `transactionId`와 결제 금액을 검증한 뒤 Payment lock과 상태 확인을 기준으로 멱등 처리했습니다.
 
 아래 다이어그램은 payment ready 이후 전체 UX가 아니라, KakaoPay 결과 이벤트가 backend settlement로 합류하는 구간을 나타냅니다.
 
@@ -198,11 +198,11 @@ sequenceDiagram
     participant Inventory as Book / Ledger
 
     KakaoPay-->>API: approve callback / webhook event
-    API->>Settlement: settle provider result
+    API->>Settlement: settle payment result
 
     Settlement->>Payment: find payment to settle
     Settlement->>Payment: lock target payment
-    Settlement->>Settlement: validate transaction_id / amount
+    Settlement->>Settlement: validate transactionId / amount
     Settlement->>Settlement: check idempotency / conflict
 
     Note over Settlement,Payment: already settled → return current result
@@ -261,7 +261,7 @@ InventoryLedger(reason = VOID, quantity = +qty)
 | Payment row pessimistic lock | 동일 Payment 중복 settlement 방지 |
 | Book row pessimistic lock | 동일 Book 재고 검증 / 차감 보호 |
 
-Payment row lock은 approve callback / webhook 중복 처리를 직렬화하기 위한 경계입니다.  
+Payment row lock은 동일 Payment에 대한 중복 settlement를 직렬화하기 위한 경계입니다.  
 Book row lock은 서로 다른 Payment가 같은 Book 재고를 동시에 차감할 때 초과 차감이 발생하지 않도록, 재고 검증과 차감을 보호하기 위한 경계입니다.
 
 재고 검증과 차감은 locked Book 기준으로 수행합니다.
@@ -527,8 +527,7 @@ https://d1vitca2vy82q8.cloudfront.net/book-thumbnails/backend.png
 - default와 `/api/*` 요청은 EC2 nginx로 라우팅됩니다.
 - EC2 nginx는 `/` 요청을 Next.js frontend runtime으로, `/api/*` 요청을 Spring Boot API로 분기합니다.
 - 프론트엔드 UI는 별도 담당자가 구현 중이며, 전체 UI smoke는 담당자 구현 완료 후 진행합니다.
-- frontend code의 API base path는 `/api`를 기준으로 합니다.
-- frontend code에서 EC2 public DNS나 backend `8080` 주소를 직접 사용하지 않습니다.
+- frontend/backend 연동 기준은 CloudFront 도메인의 `/api` 경로를 기준으로 정리했습니다.
 - custom domain은 현재 적용하지 않았으며, CloudFront 기본 도메인을 사용합니다.
 
 ---
@@ -611,7 +610,7 @@ Bootstrap importer는 public/admin upload API가 아니라 dev demo data 재현�
 - 관리자 운영 기능 전체
 - S3 upload API / 실제 도서 표지 연동
 - production-grade 배포 / 모니터링 / 부하 테스트
-- real KakaoPay production 운영과 provider signature hardening
+- KakaoPay production 운영과 webhook signature hardening
 - custom domain / WAF / ALB / CD
 
 ---
