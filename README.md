@@ -16,7 +16,7 @@ Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 Java / Sprin
 
 핵심 구현 요약:
 
-- KakaoPay approve callback / webhook 중복 성공 이벤트를 provider 거래 ID 검증과 공통 settlement path로 멱등 처리
+- KakaoPay approve callback / webhook 중복 성공 이벤트를 `transactionId` 검증과 공통 settlement path로 멱등 처리
 - 결제 성공 시 `Payment SUCCESS`, `Order PAID`, 재고 차감, `InventoryLedger ORDER` 기록을 단일 트랜잭션으로 처리
 - 동일 Payment 중복 settlement와 동일 Book 재고 차감 경쟁의 lock 책임 분리
 - 부분/전액 환불에서 누적 환불 수량·금액을 검증하고, 환불 완료 시 `VOID` 원장과 재고 복구 처리
@@ -41,7 +41,7 @@ Moonseo Bookstore는 온라인 서점 도메인을 대상으로 한 Java / Sprin
 |---|---|
 | Order / Payment | cart 기반 주문 생성, KakaoPay ready / approve / callback / webhook |
 | Consistency | 결제 성공 시 Payment / Order / Stock / InventoryLedger 단일 트랜잭션 처리 |
-| Idempotency | approve callback / webhook 중복 성공 이벤트의 provider 거래 ID 검증과 공통 settlement 기반 멱등 처리 |
+| Idempotency | approve callback / webhook 중복 성공 이벤트의 `transactionId` 검증과 공통 settlement 기반 멱등 처리 |
 | Concurrency | Payment 중복 settlement와 Book 재고 차감 경쟁의 lock 책임 분리 |
 | Refund | 부분 / 전액 환불 누적 수량·금액 검증, VOID 원장 기록과 재고 복구 |
 | Query / Index | 대표 조회 API 실행계획 확인과 복합 인덱스 반영 |
@@ -182,7 +182,7 @@ Refund amount = order_items.unit_price × refund quantity
 
 KakaoPay approve callback과 webhook은 같은 결제 성공 사실을 중복으로 전달할 수 있습니다.
 
-이를 별도 정책으로 분리하지 않고 같은 settlement path로 합류시켰으며, provider 거래 ID와 결제 금액을 검증한 뒤 locked Payment 상태를 기준으로 멱등 처리했습니다.
+이를 별도 정책으로 분리하지 않고 같은 settlement path로 합류시켰으며, KakaoPay 응답/payload의 `transactionId`와 결제 금액을 검증한 뒤 locked Payment 상태를 기준으로 멱등 처리했습니다.
 
 아래 다이어그램은 payment ready 이후 전체 UX가 아니라, KakaoPay 결과 이벤트가 backend settlement로 합류하는 구간을 나타냅니다.
 
@@ -222,7 +222,7 @@ sequenceDiagram
 
 동일 거래의 중복 성공 이벤트는 기존 처리 결과를 반환하고, 상태 변경 / 재고 차감 / 원장 기록을 다시 수행하지 않습니다.
 
-provider 거래 ID, 금액, 주문, 상태 해석이 충돌하면 settlement를 진행하지 않습니다.
+`transactionId`, 금액, 주문, 상태 해석이 충돌하면 settlement를 진행하지 않습니다.
 
 ---
 
