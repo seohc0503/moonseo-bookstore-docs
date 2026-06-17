@@ -617,6 +617,8 @@ Bootstrap importer는 public/admin upload API가 아니라 dev demo data 재현�
 
 ## 12. Related Links
 
+- Project docs: [docs/README.md](./docs/README.md)
+- Design decisions: [docs/decisions/README.md](./docs/decisions/README.md)
 - Development log: https://velog.io/@seohc0503/series/Moonseo-Bookstore
 
 블로그는 설계 기준, 구현 과정, 학습 내용, 주요 검증 결과를 단계별로 기록한 개발 로그입니다.
